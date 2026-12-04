@@ -111,7 +111,7 @@ python example-partials/app.py  # the same app using chameleon-partials
 
 # Where to go next
 
-- [The <span class="citation" cites="template">@template</span> decorator](template-decorator.md): the return-value contract, templates that name themselves, async handlers, status codes, redirects, and setting a cookie on a rendered page.
+- [The <span class="citation" data-cites="template">@template</span> decorator](template-decorator.md): the return-value contract, templates that name themselves, async handlers, status codes, redirects, and setting a cookie on a rendered page.
 - [Writing templates](templates.md): a TAL cheat sheet, shared layouts with METAL, escaping, Alpine.js and htmx attributes, and chameleon-partials.
 - [Friendly 404 pages](not-found.md): one call to [not_found()](../reference/not_found.md#chameleon_robyn.not_found) and the stack trace never reaches the visitor.
 - [Rendering outside handlers](lower-level-api.md): [render()](../reference/render.md#chameleon_robyn.render), [response()](../reference/response.md#chameleon_robyn.response), and the standalone [ChameleonTemplate](../reference/ChameleonTemplate.md#chameleon_robyn.ChameleonTemplate) class.

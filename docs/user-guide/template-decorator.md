@@ -1,4 +1,4 @@
-# The <span class="citation" cites="template">@template</span> decorator
+# The <span class="citation" data-cites="template">@template</span> decorator
 
 A route handler has two jobs: decide what to show, and show it. `@template` takes the second job away entirely. Your handler gathers data and returns a `dict`. The decorator finds the template, renders it, builds the `Response`, and sets the headers. You never see a string of HTML in Python again, and the handler reads like a description of the page rather than a construction of it.
 

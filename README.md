@@ -2,6 +2,8 @@
 
 > **Note:** This project is very much in the alpha and early stages of development. Feel free to use it, but no promises on API stability for a few versions.
 
+**Consider chameleon-rs.** This project is still maintained and works as it always has, but we now recommend [chameleon-rs](https://github.com/mikeckennedy/chameleon-rs) for new and existing apps. It runs the same Chameleon templates several times faster, fixes a number of long-standing Chameleon bugs, and includes this package's functionality as `chameleon_rs.robyn`. If you'd rather not change your code, a single `chameleon_rs.compat.install()` call at startup runs your existing `chameleon_robyn` app on chameleon-rs.
+
 Every web framework eventually asks the same question: how do you turn data into HTML? [Robyn](https://robyn.tech/) answers with Jinja2 out of the box. This package offers a second answer, the one people who built on Pyramid or Zope tend to miss the moment they leave: [Chameleon](https://chameleon.readthedocs.io/) page templates. Same `.pt` files, same TAL/TALES/METAL expressions, now running on Robyn's Rust-powered runtime.
 
 A Chameleon template is an ordinary HTML file. Open one in a browser before it has ever been rendered and you still see a page, because the logic lives inside attributes the browser ignores. `tal:repeat` loops, `tal:condition` hides, and `${...}` fills in values with real Python expressions. chameleon-robyn wires those templates into Robyn with a single decorator: your handler returns a `dict`, and a rendered `Response` comes out the other side.
