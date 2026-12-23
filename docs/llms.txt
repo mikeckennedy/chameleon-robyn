@@ -34,3 +34,29 @@
 
 - [ChameleonRobynException](https://mkennedy.codes/docs/chameleon-robyn/reference/ChameleonRobynException.html): Base exception for all chameleon-robyn errors (bad configuration, invalid return types, etc.)
 - [ChameleonRobynNotFoundException](https://mkennedy.codes/docs/chameleon-robyn/reference/ChameleonRobynNotFoundException.html): Raised by not_found() to signal a 404 from within a `@template`-decorated handler
+
+### User Guide
+
+#### Get started
+
+- [Getting started](https://mkennedy.codes/docs/chameleon-robyn/user-guide/getting-started.html)
+- [The @template decorator](https://mkennedy.codes/docs/chameleon-robyn/user-guide/template-decorator.html)
+- [Writing templates](https://mkennedy.codes/docs/chameleon-robyn/user-guide/templates.html)
+- [Friendly 404 pages](https://mkennedy.codes/docs/chameleon-robyn/user-guide/not-found.html)
+
+#### Going further
+
+- [Rendering outside handlers](https://mkennedy.codes/docs/chameleon-robyn/user-guide/lower-level-api.html)
+- [Configuration](https://mkennedy.codes/docs/chameleon-robyn/user-guide/configuration.html)
+- [Testing your handlers](https://mkennedy.codes/docs/chameleon-robyn/user-guide/testing.html)
+- [Errors and how to fix them](https://mkennedy.codes/docs/chameleon-robyn/user-guide/troubleshooting.html)
+
+#### Background
+
+- [How it works](https://mkennedy.codes/docs/chameleon-robyn/user-guide/how-it-works.html)
+- [FAQ](https://mkennedy.codes/docs/chameleon-robyn/user-guide/faq.html)
+
+### Agent Skill and Full Context
+
+- [Agent Skill (SKILL.md)](https://mkennedy.codes/docs/chameleon-robyn/skill.md): how to use the package, in one page for AI agents
+- [Full Documentation (llms-full.txt)](https://mkennedy.codes/docs/chameleon-robyn/llms-full.txt): the API reference and guide in one file
