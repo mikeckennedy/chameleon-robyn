@@ -223,3 +223,6 @@ venv
 /great-docs/
 docs/build-timings.json
 .DS_Store
+/docs-source/_quarto/
+/docs-source/_site/
+/docs-source/.cache/

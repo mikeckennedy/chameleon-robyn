@@ -2,8 +2,7 @@
 
 The decorator is the front door, and most requests walk through it. But a web app renders HTML in more places than route handlers: the body of a welcome email, an error page built in middleware, a fragment assembled in a helper. For those, the package has a side door with three entry points.
 
-
-# [render()](../reference/render.md#chameleon_robyn.render): get a string
+## `render()`: get a string
 
 ``` python
 html = chameleon_robyn.render('emails/welcome.pt', username='Michael')
@@ -11,8 +10,7 @@ html = chameleon_robyn.render('emails/welcome.pt', username='Michael')
 
 Returns the rendered template as a `str`, nothing wrapped around it. Keyword arguments are the template variables. It requires [global_init()](../reference/global_init.md#chameleon_robyn.global_init) to have been called and raises [ChameleonRobynException](../reference/ChameleonRobynException.md#chameleon_robyn.ChameleonRobynException) otherwise.
 
-
-# [response()](../reference/response.md#chameleon_robyn.response): get a Robyn Response
+## `response()`: get a Robyn Response
 
 ``` python
 resp = chameleon_robyn.response('errors/500.pt', status_code=500, error=str(e))
@@ -32,13 +30,11 @@ async def login(request):
     return {'user': user}
 ```
 
-
-# A reserved variable name
+## A reserved variable name
 
 Chameleon's own [render()](../reference/render.md#chameleon_robyn.render) takes the output encoding as a named parameter, so a template variable called `encoding` cannot be passed. The library raises [ChameleonRobynException](../reference/ChameleonRobynException.md#chameleon_robyn.ChameleonRobynException) with a clear message if you try. Rename the key and move on.
 
-
-# [ChameleonTemplate](../reference/ChameleonTemplate.md#chameleon_robyn.ChameleonTemplate): Robyn's TemplateInterface pattern
+## `ChameleonTemplate`: Robyn's TemplateInterface pattern
 
 Robyn's own templating module exposes a `JinjaTemplate` class with a [render_template()](../reference/ChameleonTemplate.md#chameleon_robyn.ChameleonTemplate.render_template) method. If that is the shape you already use, [ChameleonTemplate](../reference/ChameleonTemplate.md#chameleon_robyn.ChameleonTemplate) has the same one:
 

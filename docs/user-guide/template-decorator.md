@@ -1,9 +1,8 @@
-# The <span class="citation" data-cites="template">@template</span> decorator
+# The @template decorator
 
 A route handler has two jobs: decide what to show, and show it. `@template` takes the second job away entirely. Your handler gathers data and returns a `dict`. The decorator finds the template, renders it, builds the `Response`, and sets the headers. You never see a string of HTML in Python again, and the handler reads like a description of the page rather than a construction of it.
 
-
-# The contract
+## The contract
 
 Everything the decorator does follows from one rule about what your handler returns:
 
@@ -15,8 +14,7 @@ Everything the decorator does follows from one rule about what your handler retu
 
 Return the dict directly. The decorator copies it before rendering, so returning a shared or module-level dict is safe.
 
-
-# Explicit template path
+## Explicit template path
 
 The podcast's episode list is the plainest possible case:
 
@@ -29,8 +27,7 @@ def episode_list(request):
 
 The path is relative to the folder passed to [global_init()](../reference/global_init.md#chameleon_robyn.global_init). Any file extension works; `.pt` is the convention, and the same site renders a `.xml` feed with the same decorator.
 
-
-# Auto-naming
+## Auto-naming
 
 Leave the path out and the decorator names the template after the code that renders it. The rule has three steps:
 
@@ -62,8 +59,7 @@ Two details are worth knowing:
 - A script run directly (`python app.py`) has the module name `__main__`, which would make for a strange folder name. The library uses the script's file name instead, so `index()` in `app.py` maps to `app/index.pt`. If no such file exists but `__main__/index.html` or `__main__/index.pt` does, that is used, so apps built on the old behavior keep working.
 - The name is resolved at the first request, not when the decorator runs. That is what lets you decorate routes at import time and call [global_init()](../reference/global_init.md#chameleon_robyn.global_init) later from `main()`. The file only has to exist by the time the first visitor arrives.
 
-
-# Async handlers
+## Async handlers
 
 Nothing to configure. The decorator notices `async def` and awaits the handler, so the episode page can go to the database like any other coroutine:
 
@@ -84,8 +80,7 @@ async def episode_detail(request, episode_id: int):
     return {'episode': await get_episode(episode_id)}
 ```
 
-
-# Status codes and content types
+## Status codes and content types
 
 Templates are not only for HTML pages. The podcast feed is a Chameleon template too, and so is a "created" page after a form post:
 
@@ -106,8 +101,7 @@ def xml_feed(request):
 
 The `charset=utf-8` suffix is added to the content type for you. These settings apply to rendered responses only. A pass-through `Response` keeps its own status and headers, and a 404 from [not_found()](../reference/not_found.md#chameleon_robyn.not_found) always renders as `text/html` with status 404.
 
-
-# Redirects and other pass-through responses
+## Redirects and other pass-through responses
 
 Sometimes the right answer is not a page at all. Return a Robyn `Response` and the decorator steps aside:
 
@@ -126,8 +120,7 @@ def old_page(request):
 
 The same rule lets one handler choose between templates at runtime: build the alternative with [`response()`](lower-level-api.md) and return it.
 
-
-# Setting cookies or headers on a rendered page
+## Setting cookies or headers on a rendered page
 
 Here is the classic puzzle. A visitor logs in. You want to render the welcome page, which means returning a dict, and you also want to set a session cookie, which means touching the `Response`. You cannot do both from a dict. Or can you?
 
@@ -160,8 +153,7 @@ Rules for the callback:
 - Change the `Response` in place. The return value is ignored.
 - It must be callable. Anything else raises [ChameleonRobynException](../reference/ChameleonRobynException.md#chameleon_robyn.ChameleonRobynException).
 
-
-# Decorator order
+## Decorator order
 
 Robyn's route decorator goes on the outside and `@template` goes directly above the function. Robyn reads the handler's signature when the route is registered, and the decorator preserves the original signature, so `request` and path parameters keep flowing exactly as they did before.
 

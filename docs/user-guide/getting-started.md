@@ -6,8 +6,7 @@ A Chameleon template is an ordinary HTML file. Open one in a browser before it h
 
 One honest note before we begin: the project is in alpha. The API is small and unlikely to change much, but there are no stability promises yet.
 
-
-# Install
+## Install
 
 ``` bash
 uv pip install chameleon-robyn
@@ -21,13 +20,11 @@ pip install chameleon-robyn
 
 This brings in `robyn` and `chameleon` as dependencies. Python 3.10 or newer is required.
 
-
-# The site we are building
+## The site we are building
 
 This guide follows one project from the first page to the last error message: the website for a small podcast. It has an episode list, a page per episode, a guest directory, a search box, an XML feed for the robots, and the occasional visitor who types a URL that does not exist. Every snippet in the guide comes from that site, and the repository's `example/` folder holds the finished version.
 
-
-# Project layout
+## Project layout
 
 Nothing about the layout is enforced, but this is the shape that makes the rest of the guide read naturally:
 
@@ -41,8 +38,7 @@ my_app/
 
 Every template path you hand the library is relative to the `templates/` folder you register at startup. The folder name is yours to choose.
 
-
-# Your first page
+## Your first page
 
 Start with `templates/home/index.pt`. Notice that it is just HTML with two extra ideas: `${name}` to drop in a value, and `tal:repeat` on the element that should repeat.
 
@@ -81,8 +77,7 @@ app.start(host='127.0.0.1', port=8000)
 
 Run `python app.py` and open <http://127.0.0.1:8000/>. A heading and a three-item list greet you. That handler never touched a string of HTML, and it never will.
 
-
-# What just happened
+## What just happened
 
 - [global_init()](../reference/global_init.md#chameleon_robyn.global_init) told Chameleon where the templates live. It runs once at startup, and its settings are the subject of [Configuration](configuration.md).
 - `@template('home/index.pt')` wrapped the handler. The handler returned a `dict`, and every key in it became a variable the template could see.
@@ -91,8 +86,7 @@ Run `python app.py` and open <http://127.0.0.1:8000/>. A heading and a three-ite
 
 That is the whole mental model. Everything else in this guide is a refinement of it.
 
-
-# Run the finished examples
+## Run the finished examples
 
 Two runnable apps live in the repository. The first shows every feature on the podcast site: episodes and guests, a shared METAL layout, search by query string, the XML feed, a redirect, a cookie set from a rendered page, and a friendly 404. The second is the same app with the episode card pulled out into a reusable partial.
 
@@ -108,10 +102,9 @@ python example-partials/app.py  # the same app using chameleon-partials
 # Open http://127.0.0.1:5555
 ```
 
+## Where to go next
 
-# Where to go next
-
-- [The <span class="citation" data-cites="template">@template</span> decorator](template-decorator.md): the return-value contract, templates that name themselves, async handlers, status codes, redirects, and setting a cookie on a rendered page.
+- [The @template decorator](template-decorator.md): the return-value contract, templates that name themselves, async handlers, status codes, redirects, and setting a cookie on a rendered page.
 - [Writing templates](templates.md): a TAL cheat sheet, shared layouts with METAL, escaping, Alpine.js and htmx attributes, and chameleon-partials.
 - [Friendly 404 pages](not-found.md): one call to [not_found()](../reference/not_found.md#chameleon_robyn.not_found) and the stack trace never reaches the visitor.
 - [Rendering outside handlers](lower-level-api.md): [render()](../reference/render.md#chameleon_robyn.render), [response()](../reference/response.md#chameleon_robyn.response), and the standalone [ChameleonTemplate](../reference/ChameleonTemplate.md#chameleon_robyn.ChameleonTemplate) class.

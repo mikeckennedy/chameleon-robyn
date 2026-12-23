@@ -12,52 +12,79 @@ global_init(template_folder: str, auto_reload: bool = False, cache_init: bool = 
 
 Initialize the Chameleon template engine.
 
+::: {.doc-text}
+
 Call this once at startup, before the first request is rendered. Routes may be
 decorated with `@template` before this runs; auto-named templates are resolved
 lazily at the first request.
+:::
 
-Args:
-    template_folder: Path to the template directory. All template paths passed to
-        `@template`, render(), response() and not_found() are relative to this folder.
-    auto_reload: Whether to re-read templates when they change on disk. Use True in
-        development only; it disables caching.
-    cache_init: If True (the default) and the engine is already initialized, the call
-        is ignored and the earlier settings stay in effect. Pass False to re-initialize
-        with new settings (tests do this), or call clear() first.
-    restricted_namespace: If True, only TAL/METAL/i18n namespaces are allowed in
-        attributes. If False, attribute-based JS frameworks like Alpine.js and htmx can
-        use shorthand syntax (`@click`, :class, etc.).
+## Parameters {.doc-parameters}
 
-Raises:
-    ChameleonRobynException: If template_folder is empty or is not an existing directory.
+::: {.doc-definition-items}
+<code>[template_folder]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
-Examples:
-    ```python
-    from pathlib import Path
-    import chameleon_robyn
+:   Path to the template directory. All template paths passed to
+    `@template`, render(), response() and not_found() are relative to this folder.
 
-    templates = (Path(__file__).resolve().parent / 'templates').as_posix()
-    chameleon_robyn.global_init(templates, auto_reload=True)  # auto_reload for development only
-    ```
+<code>[auto_reload]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
+
+:   Whether to re-read templates when they change on disk. Use True in
+    development only; it disables caching.
+
+<code>[cache_init]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   If True (the default) and the engine is already initialized, the call
+    is ignored and the earlier settings stay in effect. Pass False to re-initialize
+    with new settings (tests do this), or call clear() first.
+
+<code>[restricted_namespace]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   If True, only TAL/METAL/i18n namespaces are allowed in
+    attributes. If False, attribute-based JS frameworks like Alpine.js and htmx can
+    use shorthand syntax (`@click`, :class, etc.).
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ChameleonRobynException]{.doc-parameter-annotation}</code>
+
+:   If template_folder is empty or is not an existing directory.
+:::
+
+## Examples {.doc-examples}
+
+```python
+from pathlib import Path
+import chameleon_robyn
+
+templates = (Path(__file__).resolve().parent / 'templates').as_posix()
+chameleon_robyn.global_init(templates, auto_reload=True)  # auto_reload for development only
+```
 
 clear() -> None
 
 Reset the template engine to its uninitialized state.
 
+::: {.doc-text}
+
 After calling this, global_init() must be called again before rendering.
 Mostly useful in tests to isolate template configuration between cases.
+:::
 
-Examples:
-    ```python
-    import pytest
-    import chameleon_robyn
+## Examples {.doc-examples}
 
-    @pytest.fixture
-    def templates(tmp_path):
-        chameleon_robyn.global_init(str(tmp_path), cache_init=False)
-        yield
-        chameleon_robyn.clear()
-    ```
+```python
+import pytest
+import chameleon_robyn
+
+@pytest.fixture
+def templates(tmp_path):
+    chameleon_robyn.global_init(str(tmp_path), cache_init=False)
+    yield
+    chameleon_robyn.clear()
+```
 
 
 ## Rendering views
@@ -65,9 +92,11 @@ Examples:
 The `@template` decorator and friendly 404s for Robyn route handlers.
 
 
-template(template_file: Callable | str | None = None, content_type: str = 'text/html', status_code: int = 200) -> Callable
+template(template_file: Optional[Union[Callable, str]] = None, content_type: str = 'text/html', status_code: int = 200) -> Callable
 
 Decorate a Robyn view method to render an HTML response.
+
+::: {.doc-text}
 
 The decorated handler returns a dict (the template model). If the template path is
 omitted, it is derived from the module and function name: module/function.html if that
@@ -79,58 +108,95 @@ route decoration. Handlers that return a Robyn Response are passed through untou
 (redirects, custom errors). Works with sync and async handlers.
 
 Place `@template` directly above the handler, below Robyn's route decorator.
+:::
 
-Args:
-    template_file: Optional, the Chameleon template file (path relative to template folder, *.pt).
-    content_type: The Content-Type header value for rendered responses (defaults to text/html).
-    status_code: The HTTP status code for rendered responses (defaults to 200).
+## Parameters {.doc-parameters}
 
-Returns:
-    Decorator for Robyn route handlers.
+::: {.doc-definition-items}
+<code>[template_file]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Optional[Union[Callable, str]]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
-Raises:
-    ChameleonRobynException: At request time, if the handler returns something other than a
-        dict or a Robyn Response, or if '__response_callback__' is not callable.
+:   Optional, the Chameleon template file (path relative to template folder, *.pt).
 
-Examples:
-    ```python
-    @app.get('/episodes/:episode_id')
-    @chameleon_robyn.template('episodes/detail.pt')
-    async def episode_detail(request, episode_id: int):
-        return {'episode': await get_episode(episode_id)}
+<code>[content_type]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;text/html&quot;]{.st}]{.doc-parameter-default}</code>
 
-    @app.get('/')
-    @chameleon_robyn.template  # renders <module>/index.html or <module>/index.pt
-    def index(request):
-        return {'title': 'Home'}
-    ```
+:   The Content-Type header value for rendered responses (defaults to text/html).
+
+<code>[status_code]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[200]{.dv}]{.doc-parameter-default}</code>
+
+:   The HTTP status code for rendered responses (defaults to 200).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Callable]{.doc-parameter-annotation}</code>
+
+:   Decorator for Robyn route handlers.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ChameleonRobynException]{.doc-parameter-annotation}</code>
+
+:   At request time, if the handler returns something other than a
+    dict or a Robyn Response, or if '__response_callback__' is not callable.
+:::
+
+## Examples {.doc-examples}
+
+```python
+@app.get('/episodes/:episode_id')
+@chameleon_robyn.template('episodes/detail.pt')
+async def episode_detail(request, episode_id: int):
+    return {'episode': await get_episode(episode_id)}
+
+@app.get('/')
+@chameleon_robyn.template  # renders <module>/index.html or <module>/index.pt
+def index(request):
+    return {'title': 'Home'}
+```
 
 not_found(four04template_file: str = 'errors/404.pt') -> NoReturn
 
 Render a friendly 404 page from within a `@template`-decorated handler.
 
+::: {.doc-text}
+
 Raises an exception that the `@template` decorator catches and converts into a
 404 response rendered through the given template. The template receives a
 `message` variable describing the 404. Only works inside handlers decorated
 with `@template`.
+:::
 
-Args:
-    four04template_file: The template to render, relative to the template folder
-        (defaults to 'errors/404.pt').
+## Parameters {.doc-parameters}
 
-Raises:
-    ChameleonRobynNotFoundException: Always; carries the 404 template path.
+::: {.doc-definition-items}
+<code>[four04template_file]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;errors/404.pt&quot;]{.st}]{.doc-parameter-default}</code>
 
-Examples:
-    ```python
-    @app.get('/episodes/:episode_id')
-    @chameleon_robyn.template('episodes/detail.pt')
-    def episode_detail(request, episode_id: int):
-        episode = get_episode(episode_id)
-        if not episode:
-            chameleon_robyn.not_found()  # renders errors/404.pt with status 404
-        return {'episode': episode}
-    ```
+:   The template to render, relative to the template folder
+    (defaults to 'errors/404.pt').
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ChameleonRobynNotFoundException]{.doc-parameter-annotation}</code>
+
+:   Always; carries the 404 template path.
+:::
+
+## Examples {.doc-examples}
+
+```python
+@app.get('/episodes/:episode_id')
+@chameleon_robyn.template('episodes/detail.pt')
+def episode_detail(request, episode_id: int):
+    episode = get_episode(episode_id)
+    if not episode:
+        chameleon_robyn.not_found()  # renders errors/404.pt with status 404
+    return {'episode': episode}
+```
 
 
 ## Lower-level rendering
@@ -142,50 +208,103 @@ render(template_file: str, **template_data: Any) -> str
 
 Render a Chameleon template to a string (no Response wrapping).
 
+::: {.doc-text}
+
 Useful outside of route handlers: emails, middleware, error handlers, etc.
+:::
 
-Args:
-    template_file: The template file path, relative to the template folder (e.g. 'emails/welcome.pt').
-    **template_data: Values passed to the template as its model. The key 'encoding' is
-        reserved by Chameleon and cannot be used.
+## Parameters {.doc-parameters}
 
-Returns:
-    The rendered template as a string.
+::: {.doc-definition-items}
+<code>[template_file]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
-Raises:
-    ChameleonRobynException: If global_init() has not been called, or the model uses the
-        reserved key 'encoding'.
-    ValueError: Raised by Chameleon when the template file does not exist.
+:   The template file path, relative to the template folder (e.g. 'emails/welcome.pt').
 
-Examples:
-    ```python
-    html = chameleon_robyn.render('emails/welcome.pt', username='Michael')
-    ```
+<code>[**template_data]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation}</code>
+
+:   Values passed to the template as its model. The key 'encoding' is
+    reserved by Chameleon and cannot be used.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [str]{.doc-parameter-annotation}</code>
+
+:   The rendered template as a string.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ChameleonRobynException]{.doc-parameter-annotation}</code>
+
+:   If global_init() has not been called, or the model uses the
+    reserved key 'encoding'.
+
+<code> [ValueError]{.doc-parameter-annotation}</code>
+
+:   Raised by Chameleon when the template file does not exist.
+:::
+
+## Examples {.doc-examples}
+
+```python
+html = chameleon_robyn.render('emails/welcome.pt', username='Michael')
+```
 
 response(template_file: str, content_type: str = 'text/html', status_code: int = 200, **template_data: Any) -> Response
 
 Render a Chameleon template and wrap it in a fully-formed Robyn Response.
 
+::: {.doc-text}
+
 Useful where the `@template` decorator does not fit: error handlers, middleware, or a
 handler that renders different templates depending on the request.
+:::
 
-Args:
-    template_file: The template file path, relative to the template folder.
-    content_type: The Content-Type header value (defaults to text/html).
-    status_code: The HTTP status code for the response (defaults to 200).
-    **template_data: Values passed to the template as its model.
+## Parameters {.doc-parameters}
 
-Returns:
-    A Robyn Response with the rendered template as its body.
+::: {.doc-definition-items}
+<code>[template_file]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
-Raises:
-    ChameleonRobynException: If global_init() has not been called, or the model uses the
-        reserved key 'encoding'.
+:   The template file path, relative to the template folder.
 
-Examples:
-    ```python
-    resp = chameleon_robyn.response('errors/500.pt', status_code=500, error=str(e))
-    ```
+<code>[content_type]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;text/html&quot;]{.st}]{.doc-parameter-default}</code>
+
+:   The Content-Type header value (defaults to text/html).
+
+<code>[status_code]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[200]{.dv}]{.doc-parameter-default}</code>
+
+:   The HTTP status code for the response (defaults to 200).
+
+<code>[**template_data]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation}</code>
+
+:   Values passed to the template as its model.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Response]{.doc-parameter-annotation}</code>
+
+:   A Robyn Response with the rendered template as its body.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ChameleonRobynException]{.doc-parameter-annotation}</code>
+
+:   If global_init() has not been called, or the model uses the
+    reserved key 'encoding'.
+:::
+
+## Examples {.doc-examples}
+
+```python
+resp = chameleon_robyn.response('errors/500.pt', status_code=500, error=str(e))
+```
 
 
 ## Robyn TemplateInterface
@@ -197,27 +316,79 @@ ChameleonTemplate(directory: str, auto_reload: bool = False, encoding: str = 'ut
 
 Chameleon template engine implementing Robyn's TemplateInterface.
 
+::: {.doc-text}
+
 A standalone alternative to the module-level API: it owns its own template
 loader and does not require global_init(). Use it like Robyn's built-in
 JinjaTemplate.
+:::
 
-Args:
-    directory: Path to the template directory.
-    auto_reload: Whether to auto-reload templates on change (use True in development).
-    encoding: Output encoding for rendered templates (defaults to utf-8).
-    restricted_namespace: If True, only TAL/METAL/i18n namespaces are allowed.
-        Set to False for Alpine.js/htmx-style attributes (`@click`, :class, etc.).
+## Parameters {.doc-parameters}
 
-Examples:
-    ```python
-    from chameleon_robyn import ChameleonTemplate
+::: {.doc-definition-items}
+<code>[directory]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
 
-    chameleon = ChameleonTemplate('templates/', auto_reload=True)
+:   Path to the template directory.
 
-    @app.get('/page')
-    def page(request):
-        return chameleon.render_template('page.pt', title='Hello')
-    ```
+<code>[auto_reload]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
+
+:   Whether to auto-reload templates on change (use True in development).
+
+<code>[encoding]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;utf-8&quot;]{.st}]{.doc-parameter-default}</code>
+
+:   Output encoding for rendered templates (defaults to utf-8).
+
+<code>[restricted_namespace]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   If True, only TAL/METAL/i18n namespaces are allowed.
+    Set to False for Alpine.js/htmx-style attributes (`@click`, :class, etc.).
+:::
+
+## Examples {.doc-examples}
+
+```python
+from chameleon_robyn import ChameleonTemplate
+
+chameleon = ChameleonTemplate('templates/', auto_reload=True)
+
+@app.get('/page')
+def page(request):
+    return chameleon.render_template('page.pt', title='Hello')
+```
+
+render_template(self, template_name: str, **kwargs: Any) -> Response
+
+Render a template and return a 200 Robyn Response.
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[template_name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+
+:   The template file path, relative to the directory given at construction.
+
+<code>[**kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Any]{.doc-parameter-annotation}</code>
+
+:   Values passed to the template as its model. The key 'encoding' is reserved.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [Response]{.doc-parameter-annotation}</code>
+
+:   A Robyn Response with the rendered template as its body. The status is always 200
+
+    and the Content-Type is always text/html.
+:::
+
+## Raises {.doc-raises}
+
+::: {.doc-definition-items}
+<code> [ChameleonRobynException]{.doc-parameter-annotation}</code>
+
+:   If the model uses the reserved key 'encoding'.
+:::
 
 
 ## Exceptions
@@ -225,35 +396,49 @@ Examples:
 Exception types raised by the library.
 
 
-ChameleonRobynException
+ChameleonRobynException()
 
 Base exception for all chameleon-robyn errors (bad configuration, invalid return types, etc.).
 
-Examples:
-    ```python
-    try:
-        chameleon_robyn.render('home/index.pt', title='Home')
-    except chameleon_robyn.ChameleonRobynException as e:
-        log.error('template setup problem: %s', e)
-    ```
+## Examples {.doc-examples}
 
-ChameleonRobynNotFoundException(message: str | None = None, four04template_file: str = 'errors/404.pt')
+```python
+try:
+    chameleon_robyn.render('home/index.pt', title='Home')
+except chameleon_robyn.ChameleonRobynException as e:
+    log.error('template setup problem: %s', e)
+```
+
+ChameleonRobynNotFoundException(message: Optional[str] = None, four04template_file: str = 'errors/404.pt')
 
 Raised by not_found() to signal a 404 from within a `@template`-decorated handler.
 
+::: {.doc-text}
+
 The `@template` decorator catches this exception and renders the template it
 carries with a 404 status code, passing the message to the template as `message`.
+:::
 
-Args:
-    message: Optional human-readable description of the 404.
-    four04template_file: The 404 template to render, relative to the template folder.
+## Parameters {.doc-parameters}
 
-Examples:
-    Raise it directly to supply your own message to the 404 template:
+::: {.doc-definition-items}
+<code>[message]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Optional[str]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
-    ```python
-    raise ChameleonRobynNotFoundException(f'No episode with id {episode_id}.')
-    ```
+:   Optional human-readable description of the 404.
+
+<code>[four04template_file]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;errors/404.pt&quot;]{.st}]{.doc-parameter-default}</code>
+
+:   The 404 template to render, relative to the template folder.
+:::
+
+## Examples {.doc-examples}
+
+Raise it directly to supply your own message to the 404 template:
+
+```python
+raise ChameleonRobynNotFoundException(f'No episode with id {episode_id}.')
+```
+
 
 
 ----------------------------------------------------------------------

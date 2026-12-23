@@ -1,18 +1,16 @@
-## clear()
-
+# clear()
 
 Reset the template engine to its uninitialized state.
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/chameleon-robyn/blob/main/chameleon_robyn/engine.py#L73-L94)
 
 ``` python
 clear()
 ```
 
-
 After calling this, global_init() must be called again before rendering. Mostly useful in tests to isolate template configuration between cases.
-
 
 ## Examples
 

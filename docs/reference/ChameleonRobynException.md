@@ -1,15 +1,14 @@
-## ChameleonRobynException
-
+# ChameleonRobynException
 
 Base exception for all chameleon-robyn errors (bad configuration, invalid return types, etc.).
 
-
 Usage
+
+[Source](https://github.com/mikeckennedy/chameleon-robyn/blob/main/chameleon_robyn/exceptions.py#L4-L17)
 
 ``` python
 ChameleonRobynException()
 ```
-
 
 ## Examples
 

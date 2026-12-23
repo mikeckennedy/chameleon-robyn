@@ -235,11 +235,11 @@
     "text": "A skill is a package of structured files that teaches an AI coding agent how to work with a specific tool or framework. Install it in your agent and it will be able to run commands, edit configuration, write content, and troubleshoot problems without step-by-step guidance from you.\n\n  \n    ▶    Install this skill\n  \n  \n    \n      \nAny agent — install with npx:\nnpx skills add https://mkennedy.codes/docs/chameleon-robyn/\nCodex / OpenCode\nTell the agent:Fetch the skill file at https://mkennedy.codes/docs/chameleon-robyn/skill.md and follow the instructions.\nManual — download the skill file:\ncurl -O https://mkennedy.codes/docs/chameleon-robyn/skill.md\nOr browse the SKILL.md file.\n      \n    \n  \n\n\nSKILL.md\n---\nname: chameleon-robyn\ndescription: Render Chameleon page templates (.pt files using TAL and METAL) from Robyn web handlers. A handler returns a dict and the @template decorator turns it into a Robyn Response. Use when adding Chameleon templates to a Robyn app, when a handler should return a dict that becomes an HTML page, when a ChameleonRobynException or a Chameleon ValueError, NameError or KeyError appears while rendering, when choosing between @template, response(), render() and ChameleonTemplate, when a 404 page or a cookie must be set on a rendered page, or when Alpine.js or htmx attributes fail to parse in a template.\nlicense: MIT\ncompatibility: Requires Python &gt;=3.10, robyn&gt;=0.60 and Chameleon. No Jinja2 dependency.\n---\n\n# chameleon-robyn\n\nRobyn ships with Jinja2. This package lets a Robyn handler return a plain `dict` and renders it through a Chameleon page template (`.pt`, TAL/METAL syntax, not Jinja syntax) into a `robyn.Response`. Errors from this package are `ChameleonRobynException`; errors about the template itself come from Chameleon (`ValueError` for a missing file, `NameError` for a missing variable, `KeyError` for a disallowed attribute).\n\n## Install\n\n```bash\nuv pip install chameleon-robyn   # or: pip install chameleon-robyn\n```\n\n## Use\n\n```python\nfrom pathlib import Path\nfrom robyn import Robyn\nimport chameleon_robyn\n\napp = Robyn(__file__)\n\n@app.get('/episodes/:episode_id')                 # Robyn route decorator outermost\n@chameleon_robyn.template('episodes/detail.pt')  # @template directly above the function\nasync def episode_detail(request, episode_id: int):\n    episode = await get_episode(episode_id)\n    if not episode:\n        chameleon_robyn.not_found()               # renders errors/404.pt, status 404\n    return {'episode': episode}                   # the dict is the template model\n\ndef main():\n    templates = (Path(__file__).resolve().parent / 'templates').as_posix()\n    chameleon_robyn.global_init(templates, auto_reload=True)  # once at startup; auto_reload for dev only\n    app.start(host='127.0.0.1', port=8000)\n```\n\nTemplate `templates/episodes/detail.pt` (valid HTML; logic lives in `tal:` attributes, interpolation is `${...}`):\n\n```html\n&lt;metal:block use-macro=\"load: ../shared/layout.pt\"&gt;\n&lt;div metal:fill-slot=\"content\"&gt;\n  &lt;h1&gt;${episode.title}&lt;/h1&gt;\n  &lt;li tal:repeat=\"g episode.guests\"&gt;${g.name}&lt;/li&gt;\n  &lt;p tal:condition=\"not episode.guests\"&gt;No guests.&lt;/p&gt;\n&lt;/div&gt;\n&lt;/metal:block&gt;\n```\n\n## Rules\n\n- A decorated handler must return a `dict` or a `robyn.Response`. Anything else, including `None`, raises `ChameleonRobynException` at request time.\n- A returned `Response` passes through untouched. That is how redirects work, and how a handler renders a different template: `return chameleon_robyn.response('other.pt', status_code=401, **model)`.\n- All template paths are relative to the folder passed to `global_init()`. The default 404 template is `errors/404.pt`; create it in every app that calls `not_found()`.\n- `global_init()` is one-shot by default. With `cache_init=True` (the default) a second call is silently ignored. Pass `cache_init=False` or call `clear()` first to change settings, including in test fixtures.\n- Bare `@template` or `@template()` derives `&lt;module&gt;/&lt;function&gt;.html`, falling back to `&lt;module&gt;/&lt;function&gt;.pt`, where `&lt;module&gt;` is the last segment of the module name. For a script run directly (`python app.py`) it is the script's file stem, so `index()` in `app.py` expects `app/index.pt`, with `__main__/index.pt` as a legacy fallback. The name is resolved at the first request, so `global_init()` may run after the routes are decorated.\n- `not_found()` only works inside `@template` handlers, because the decorator catches the exception it raises. The 404 always renders as `text/html` with status 404, ignoring the handler's `content_type` and `status_code`. Outside a decorated handler use `response('errors/404.pt', status_code=404, message='...')`.\n- Raise `ChameleonRobynNotFoundException('your message')` directly to put a custom message into the 404 template; `not_found()` passes a fixed message as `message`.\n- `__response_callback__` is a reserved model key. Its value must be callable (else `ChameleonRobynException`), it is popped from a copy of the dict before rendering, it never reaches the template, and it is called with the built `Response`. Mutate the response in place; the return value is ignored.\n- `encoding` is a reserved model key. Chameleon's `render()` takes it as a parameter, so passing it raises `ChameleonRobynException`. Rename the variable.\n- Chameleon's default restricted namespace rejects `@click`, `:class`, `x-on:click` and similar Alpine.js or htmx attributes with a `KeyError`. Pass `restricted_namespace=False` to `global_init()` or `ChameleonTemplate`.\n- `${...}` output is HTML-escaped. Use `tal:replace=\"structure expr\"` for pre-rendered HTML, including chameleon-partials output. A literal `$` before `{` is written `$${...}`.\n- `ChameleonTemplate` has its own loader and ignores `global_init()`. Its `render_template()` always returns status 200 with `text/html`.\n- Sync and async handlers both work; the wrapper is chosen automatically. `functools.wraps` preserves the signature, so Robyn still injects `request` and typed path params.\n- Templates must be well-formed HTML/XML. There is no `{% %}` or `{ }` syntax.\n\n## Decision table\n\n| Need | Use |\n|---|---|\n| Render a template from a Robyn handler | `@chameleon_robyn.template('dir/page.pt')` and return a `dict` |\n| Template named after the module and function | bare `@chameleon_robyn.template` |\n| Non-200 status or non-HTML content type for a page | `@template('feed.xml', content_type='application/xml', status_code=200)` |\n| Redirect from a decorated handler | return `robyn.Response(status_code=302, description='', headers=Headers({'Location': '/x'}))` |\n| Render a different template in some branch | return `chameleon_robyn.response('other.pt', status_code=..., **model)` |\n| Friendly 404 inside a decorated handler | `chameleon_robyn.not_found()` or `not_found(four04template_file='errors/custom.pt')` |\n| 404 with a custom message | `raise ChameleonRobynNotFoundException('message')` |\n| 404 or 500 outside a decorated handler | `chameleon_robyn.response('errors/404.pt', status_code=404, message='...')` |\n| Set a cookie or header on a rendered page | `'__response_callback__': fn` in the dict; `fn(resp)` does `resp.headers.append('Set-Cookie', ...)` |\n| HTML as a string (emails, fragments) | `chameleon_robyn.render('emails/welcome.pt', **model)` |\n| Robyn's JinjaTemplate-style engine object | `ChameleonTemplate('templates/').render_template('page.pt', **model)` |\n| Alpine.js or htmx attributes in templates | `global_init(..., restricted_namespace=False)` |\n| Templates reload on edit | `global_init(..., auto_reload=True)` in development only |\n| Re-initialize with new settings (tests) | `global_init(folder, cache_init=False)` and `clear()` in teardown |\n| Reusable partials | chameleon-partials: `register_extensions(folder)` at startup, pass `render_partial` in the dict, insert with `tal:replace=\"structure render_partial('shared/card.pt', item=item)\"` |\n\n## API\n\n- `global_init(template_folder: str, auto_reload=False, cache_init=True, restricted_namespace=True) -&gt; None`. Raises `ChameleonRobynException` if the folder is empty or not a directory. No-op when already initialized unless `cache_init=False`.\n- `clear() -&gt; None`. Resets to uninitialized; rendering afterwards raises `ChameleonRobynException` until `global_init()` runs again.\n- `template(template_file: str | None = None, content_type='text/html', status_code=200)`. Decorator; also usable bare. `charset=utf-8` is appended to the content type.\n- `not_found(four04template_file='errors/404.pt') -&gt; NoReturn`. Raises `ChameleonRobynNotFoundException(message, template)`.\n- `render(template_file: str, **model) -&gt; str`. Raises `ChameleonRobynException` if uninitialized or `encoding` is in the model; Chameleon raises `ValueError` if the file is missing.\n- `response(template_file: str, content_type='text/html', status_code=200, **model) -&gt; robyn.Response`. Same errors as `render()`.\n- `ChameleonTemplate(directory: str, auto_reload=False, encoding='utf-8', restricted_namespace=True)` with `.render_template(template_name: str, **model) -&gt; robyn.Response` (always 200, `text/html`).\n- `ChameleonRobynException(Exception)`: base for every error this package raises.\n- `ChameleonRobynNotFoundException(message=None, four04template_file='errors/404.pt')`: subclass carrying `.message` and `.template_file`.\n\n## Reading an error\n\n```text\nchameleon_robyn.exceptions.ChameleonRobynException: Invalid return type &lt;class 'NoneType'&gt;, we expected a dict or Response as the return value.\n```\n\nThe handler fell off the end without returning the dict, usually after a `not_found()` call was removed. Fix order for rendering problems: initialize (`global_init()` ran, folder exists), then path (relative to the folder, auto-name matches `&lt;module&gt;/&lt;function&gt;`), then model (every `${name}` in the template is a key in the dict), then markup (well-formed, `restricted_namespace` if using Alpine/htmx).\n\n## Resources\n\n- Docs: &lt;https://mkennedy.codes/docs/chameleon-robyn/&gt;\n- Decorator guide: &lt;https://mkennedy.codes/docs/chameleon-robyn/user-guide/template-decorator.html&gt;\n- Writing templates (TAL cheat sheet, METAL, partials): &lt;https://mkennedy.codes/docs/chameleon-robyn/user-guide/templates.html&gt;\n- Errors and fixes: &lt;https://mkennedy.codes/docs/chameleon-robyn/user-guide/troubleshooting.html&gt;\n- Testing handlers: &lt;https://mkennedy.codes/docs/chameleon-robyn/user-guide/testing.html&gt;\n- API index: &lt;https://mkennedy.codes/docs/chameleon-robyn/llms.txt&gt;\n- Full docs for agents: &lt;https://mkennedy.codes/docs/chameleon-robyn/llms-full.txt&gt;\n- Every docs page is also served as Markdown by swapping `.html` for `.md`, for example &lt;https://mkennedy.codes/docs/chameleon-robyn/reference/template.md&gt;\n- Source: &lt;https://github.com/mikeckennedy/chameleon-robyn&gt;\n- Chameleon language reference: &lt;https://chameleon.readthedocs.io/&gt;"
   },
   {
-    "objectID": "reference/response.html",
-    "href": "reference/response.html",
+    "objectID": "reference/response.html#parameters",
+    "href": "reference/response.html#parameters",
     "title": "response()",
-    "section": "",
-    "text": "Render a Chameleon template and wrap it in a fully-formed Robyn Response.\n\n\nUsage\nSource\n\n\nresponse(\n    template_file, content_type=\"text/html\", status_code=200, **template_data\n)\n\n\nUseful where the @template decorator does not fit: error handlers, middleware, or a handler that renders different templates depending on the request.\n\n\nParameters\n\n\ntemplate_file: str\n\nThe template file path, relative to the template folder.\n\ncontent_type: str = \"text/html\"\n\nThe Content-Type header value (defaults to text/html).\n\nstatus_code: int = 200\n\nThe HTTP status code for the response (defaults to 200).\n\n**template_data: Any\n\nValues passed to the template as its model.\n\n\n\n\n\nReturns\n\n\n Response\n\nA Robyn Response with the rendered template as its body.\n\n\n\n\n\nRaises\n\n\n ChameleonRobynException\n\nIf global_init() has not been called, or the model uses the reserved key ‘encoding’.\n\n\n\n\n\nExamples\nresp = chameleon_robyn.response('errors/500.pt', status_code=500, error=str(e))",
+    "section": "Parameters",
+    "text": "Parameters\n\n\ntemplate_file: str\n\nThe template file path, relative to the template folder.\n\ncontent_type: str = \"text/html\"\n\nThe Content-Type header value (defaults to text/html).\n\nstatus_code: int = 200\n\nThe HTTP status code for the response (defaults to 200).\n\n**template_data: Any\n\nValues passed to the template as its model.",
     "crumbs": [
       "API Reference",
       "Lower-level rendering",
@@ -247,11 +247,47 @@
     ]
   },
   {
-    "objectID": "reference/not_found.html",
-    "href": "reference/not_found.html",
+    "objectID": "reference/response.html#returns",
+    "href": "reference/response.html#returns",
+    "title": "response()",
+    "section": "Returns",
+    "text": "Returns\n\n\n Response\n\nA Robyn Response with the rendered template as its body.",
+    "crumbs": [
+      "API Reference",
+      "Lower-level rendering",
+      "response"
+    ]
+  },
+  {
+    "objectID": "reference/response.html#raises",
+    "href": "reference/response.html#raises",
+    "title": "response()",
+    "section": "Raises",
+    "text": "Raises\n\n\n ChameleonRobynException\n\nIf global_init() has not been called, or the model uses the reserved key ‘encoding’.",
+    "crumbs": [
+      "API Reference",
+      "Lower-level rendering",
+      "response"
+    ]
+  },
+  {
+    "objectID": "reference/response.html#examples",
+    "href": "reference/response.html#examples",
+    "title": "response()",
+    "section": "Examples",
+    "text": "Examples\nresp = chameleon_robyn.response('errors/500.pt', status_code=500, error=str(e))",
+    "crumbs": [
+      "API Reference",
+      "Lower-level rendering",
+      "response"
+    ]
+  },
+  {
+    "objectID": "reference/not_found.html#parameters",
+    "href": "reference/not_found.html#parameters",
     "title": "not_found()",
-    "section": "",
-    "text": "Render a friendly 404 page from within a @template-decorated handler.\n\n\nUsage\nSource\n\n\nnot_found(four04template_file=\"errors/404.pt\")\n\n\nRaises an exception that the @template decorator catches and converts into a 404 response rendered through the given template. The template receives a message variable describing the 404. Only works inside handlers decorated with @template.\n\n\nParameters\n\n\nfour04template_file: str = \"errors/404.pt\"\n\nThe template to render, relative to the template folder (defaults to ‘errors/404.pt’).\n\n\n\n\n\nRaises\n\n\n ChameleonRobynNotFoundException\n\nAlways; carries the 404 template path.\n\n\n\n\n\nExamples\n@app.get('/episodes/:episode_id')\n@chameleon_robyn.template('episodes/detail.pt')\ndef episode_detail(request, episode_id: int):\n    episode = get_episode(episode_id)\n    if not episode:\n        chameleon_robyn.not_found()  # renders errors/404.pt with status 404\n    return {'episode': episode}",
+    "section": "Parameters",
+    "text": "Parameters\n\n\nfour04template_file: str = \"errors/404.pt\"\n\nThe template to render, relative to the template folder (defaults to ‘errors/404.pt’).",
     "crumbs": [
       "API Reference",
       "Rendering views",
@@ -259,11 +295,35 @@
     ]
   },
   {
-    "objectID": "reference/global_init.html",
-    "href": "reference/global_init.html",
+    "objectID": "reference/not_found.html#raises",
+    "href": "reference/not_found.html#raises",
+    "title": "not_found()",
+    "section": "Raises",
+    "text": "Raises\n\n\n ChameleonRobynNotFoundException\n\nAlways; carries the 404 template path.",
+    "crumbs": [
+      "API Reference",
+      "Rendering views",
+      "not_found"
+    ]
+  },
+  {
+    "objectID": "reference/not_found.html#examples",
+    "href": "reference/not_found.html#examples",
+    "title": "not_found()",
+    "section": "Examples",
+    "text": "Examples\n@app.get('/episodes/:episode_id')\n@chameleon_robyn.template('episodes/detail.pt')\ndef episode_detail(request, episode_id: int):\n    episode = get_episode(episode_id)\n    if not episode:\n        chameleon_robyn.not_found()  # renders errors/404.pt with status 404\n    return {'episode': episode}",
+    "crumbs": [
+      "API Reference",
+      "Rendering views",
+      "not_found"
+    ]
+  },
+  {
+    "objectID": "reference/global_init.html#parameters",
+    "href": "reference/global_init.html#parameters",
     "title": "global_init()",
-    "section": "",
-    "text": "Initialize the Chameleon template engine.\n\n\nUsage\nSource\n\n\nglobal_init(\n    template_folder,\n    auto_reload=False,\n    cache_init=True,\n    restricted_namespace=True\n)\n\n\nCall this once at startup, before the first request is rendered. Routes may be decorated with @template before this runs; auto-named templates are resolved lazily at the first request.\n\n\nParameters\n\n\ntemplate_folder: str\n\nPath to the template directory. All template paths passed to @template, render(), response() and not_found() are relative to this folder.\n\nauto_reload: bool = False\n\nWhether to re-read templates when they change on disk. Use True in development only; it disables caching.\n\ncache_init: bool = True\n\nIf True (the default) and the engine is already initialized, the call is ignored and the earlier settings stay in effect. Pass False to re-initialize with new settings (tests do this), or call clear() first.\n\nrestricted_namespace: bool = True\n\nIf True, only TAL/METAL/i18n namespaces are allowed in attributes. If False, attribute-based JS frameworks like Alpine.js and htmx can use shorthand syntax (@click, :class, etc.).\n\n\n\n\n\nRaises\n\n\n ChameleonRobynException\n\nIf template_folder is empty or is not an existing directory.\n\n\n\n\n\nExamples\nfrom pathlib import Path\nimport chameleon_robyn\n\ntemplates = (Path(__file__).resolve().parent / 'templates').as_posix()\nchameleon_robyn.global_init(templates, auto_reload=True)  # auto_reload for development only",
+    "section": "Parameters",
+    "text": "Parameters\n\n\ntemplate_folder: str\n\nPath to the template directory. All template paths passed to @template, render(), response() and not_found() are relative to this folder.\n\nauto_reload: bool = False\n\nWhether to re-read templates when they change on disk. Use True in development only; it disables caching.\n\ncache_init: bool = True\n\nIf True (the default) and the engine is already initialized, the call is ignored and the earlier settings stay in effect. Pass False to re-initialize with new settings (tests do this), or call clear() first.\n\nrestricted_namespace: bool = True\n\nIf True, only TAL/METAL/i18n namespaces are allowed in attributes. If False, attribute-based JS frameworks like Alpine.js and htmx can use shorthand syntax (@click, :class, etc.).",
     "crumbs": [
       "API Reference",
       "Setup & configuration",
@@ -271,61 +331,92 @@
     ]
   },
   {
-    "objectID": "reference/ChameleonTemplate.html",
-    "href": "reference/ChameleonTemplate.html",
-    "title": "ChameleonTemplate",
-    "section": "",
-    "text": "Chameleon template engine implementing Robyn’s TemplateInterface.",
+    "objectID": "reference/global_init.html#raises",
+    "href": "reference/global_init.html#raises",
+    "title": "global_init()",
+    "section": "Raises",
+    "text": "Raises\n\n\n ChameleonRobynException\n\nIf template_folder is empty or is not an existing directory.",
     "crumbs": [
       "API Reference",
-      "Robyn TemplateInterface",
-      "ChameleonTemplate"
+      "Setup & configuration",
+      "global_init"
     ]
   },
   {
-    "objectID": "reference/ChameleonTemplate.html#render_template",
-    "href": "reference/ChameleonTemplate.html#render_template",
-    "title": "ChameleonTemplate",
-    "section": "render_template()",
-    "text": "render_template()\n\nRender a template and return a 200 Robyn Response.\n\n\nUsage\nSource\n\n\nrender_template(template_name, **kwargs)\n\n\nParameters\n\n\ntemplate_name: str\n\nThe template file path, relative to the directory given at construction.\n\n**kwargs: Any\n\nValues passed to the template as its model. The key ‘encoding’ is reserved.\n\n\n\n\n\nReturns\n\n\n Response\n\nA Robyn Response with the rendered template as its body. The status is always 200\nand the Content-Type is always text/html.\n\n\n\n\n\nRaises\n\n\n ChameleonRobynException\n\nIf the model uses the reserved key ‘encoding’.",
+    "objectID": "reference/global_init.html#examples",
+    "href": "reference/global_init.html#examples",
+    "title": "global_init()",
+    "section": "Examples",
+    "text": "Examples\nfrom pathlib import Path\nimport chameleon_robyn\n\ntemplates = (Path(__file__).resolve().parent / 'templates').as_posix()\nchameleon_robyn.global_init(templates, auto_reload=True)  # auto_reload for development only",
     "crumbs": [
       "API Reference",
-      "Robyn TemplateInterface",
-      "ChameleonTemplate"
+      "Setup & configuration",
+      "global_init"
     ]
   },
   {
-    "objectID": "reference/ChameleonRobynException.html",
-    "href": "reference/ChameleonRobynException.html",
-    "title": "ChameleonRobynException",
-    "section": "",
-    "text": "Base exception for all chameleon-robyn errors (bad configuration, invalid return types, etc.).\n\n\nUsage\nSource\n\n\nChameleonRobynException()\n\n\nExamples\ntry:\n    chameleon_robyn.render('home/index.pt', title='Home')\nexcept chameleon_robyn.ChameleonRobynException as e:\n    log.error('template setup problem: %s', e)",
+    "objectID": "reference/clear.html#examples",
+    "href": "reference/clear.html#examples",
+    "title": "clear()",
+    "section": "Examples",
+    "text": "Examples\nimport pytest\nimport chameleon_robyn\n\n@pytest.fixture\ndef templates(tmp_path):\n    chameleon_robyn.global_init(str(tmp_path), cache_init=False)\n    yield\n    chameleon_robyn.clear()",
+    "crumbs": [
+      "API Reference",
+      "Setup & configuration",
+      "clear"
+    ]
+  },
+  {
+    "objectID": "reference/ChameleonRobynNotFoundException.html#parameters",
+    "href": "reference/ChameleonRobynNotFoundException.html#parameters",
+    "title": "ChameleonRobynNotFoundException",
+    "section": "Parameters",
+    "text": "Parameters\n\n\nmessage: Optional[str] = None\n\nOptional human-readable description of the 404.\n\nfour04template_file: str = \"errors/404.pt\"\n\nThe 404 template to render, relative to the template folder.",
     "crumbs": [
       "API Reference",
       "Exceptions",
-      "ChameleonRobynException"
+      "ChameleonRobynNotFoundException"
     ]
   },
   {
-    "objectID": "license.html",
-    "href": "license.html",
-    "title": "License",
-    "section": "",
-    "text": "▶\n    License features — MIT License\n\n\n\n\n\nPermissions\n\nCommercial use\nModification\nDistribution\nPrivate use\n\n\nConditions\n\nLicense and copyright notice\n\n\nLimitations\n\nLiability\nWarranty\n\n\n\n\nMIT License\n\nCopyright (c) 2026 Michael Kennedy\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+    "objectID": "reference/ChameleonRobynNotFoundException.html#examples",
+    "href": "reference/ChameleonRobynNotFoundException.html#examples",
+    "title": "ChameleonRobynNotFoundException",
+    "section": "Examples",
+    "text": "Examples\nRaise it directly to supply your own message to the 404 template:\nraise ChameleonRobynNotFoundException(f'No episode with id {episode_id}.')",
+    "crumbs": [
+      "API Reference",
+      "Exceptions",
+      "ChameleonRobynNotFoundException"
+    ]
   },
   {
-    "objectID": "changelog.html",
-    "href": "changelog.html",
-    "title": "Changelog",
+    "objectID": "package-info.html",
+    "href": "package-info.html",
+    "title": "Package Info",
     "section": "",
-    "text": "This changelog is generated automatically from GitHub Releases.\n\nv0.1.3\n2026-11-07 · GitHub\nReleased to PyPI on 2026-11-07: https://pypi.org/project/chameleon-robyn/0.1.3/\n\nFixed\n\nBare [@template](https://github.com/template) on a handler in a script run directly (python app.py) now derives the template directory from the script’s file name, so index() in app.py maps to app/index.pt instead of the literal module name __main__/index.pt. An existing __main__/index.html or .pt is still used when the script-named file is absent, so apps relying on the old name keep working.\nA template variable named encoding passed to render(), response(), a decorated handler or ChameleonTemplate.render_template() now raises ChameleonRobynException with a clear message. The name is a parameter of Chameleon’s own render(), so it previously failed with a TypeError from inside Chameleon.\n\n\n\nDocumentation\n\nAdded a user guide to the docs site: getting started, the [@template](https://github.com/template) decorator, writing templates, friendly 404 pages, rendering outside handlers, configuration, testing, errors and how to fix them, how it works, and an FAQ. The guide is included in llms-full.txt.\nReplaced the auto-generated agent skill with a hand-written skills/chameleon-robyn/SKILL.md covering the package’s rules, a decision table and the API in one page.\nAdded an Examples section to every public docstring, and a module docstring naming the entry points.\nThe README now links each section to the guide page that expands it, and documents raising ChameleonRobynNotFoundException directly to pass a custom 404 message.\nscripts/build_docs.py runs the latest Great Docs release through uvx with the project installed alongside it, and fails if llms.txt, llms-full.txt or skill.md is missing from the output.\nThe user guide and README now follow one running example, the podcast site in example/, with each section opening on the problem the feature solves. Code samples are unchanged.\nThe docs site has a changelog page, generated from GitHub Releases and linked from the navbar. Releases 0.1.0 through 0.1.2 were tagged and published as GitHub Releases retroactively.\n\nFull changelog: https://github.com/mikeckennedy/chameleon-robyn/blob/main/CHANGELOG.md\n\n\n\nv0.1.2\n2026-11-07 · GitHub\nReleased to PyPI on 2026-06-11: https://pypi.org/project/chameleon-robyn/0.1.2/\nReview pass that fixed several decorator bugs reported in #1, added docstrings and a documentation site, and broadened the test suite.\n\nFixed\n\nAuto-named templates are now resolved lazily at the first request instead of at decoration time, so global_init() can run after routes are decorated and the .html-or-.pt check looks in the real template folder rather than a working-directory-relative templates default.\nReusing one [@template](https://github.com/template)() decorator instance across several handlers no longer leaks the first handler’s auto-derived template name into the others.\nThe handler’s returned dict is copied before __response_callback__ is popped, so handlers returning a shared or module-level dict are never mutated.\nA non-callable __response_callback__ now raises ChameleonRobynException instead of being silently ignored.\nThe message carried by not_found() and ChameleonRobynNotFoundException is now passed to the 404 template as message. Previously the 404 template was rendered with an empty model.\nThe README and the template() docstring described auto-naming backwards. Both now say .html is tried first with .pt as the fallback, which is what the code has always done. The README also no longer claims ChameleonTemplate subclasses Robyn’s ABC.\n\n\n\nChanged\n\nTightened type annotations across the public API: not_found() returns NoReturn, template data is Any, and parameters have explicit bool, str and int types. The library, tests and examples type-check clean under both ty and pyrefly.\nThe development status classifier on PyPI is now Alpha, matching the README notice.\nDropped the unused hatch-vcs build requirement and the unused pytest-asyncio dev dependency. great-docs is now a dev dependency.\nExpanded the PyPI keywords and added Documentation, Source, Issues, PyPI and Funding project URLs.\n\n\n\nAdded\n\nGoogle-style docstrings on every public function, class and exception.\nDocumentation site generated by Great Docs at https://mkennedy.codes/docs/chameleon-robyn/, including llms.txt, llms-full.txt and an agent skill page, plus scripts/build_docs.py and scripts/serve_docs.py.\nREADME section on __response_callback__ with a set-a-session-cookie example, and a matching /cookie-example route in example/app.py.\nTest suite grew from 22 to 39 tests, with view_style, make_view and call_view fixtures that run the decorator contract tests through both the sync and async wrappers.\n\nFull changelog: https://github.com/mikeckennedy/chameleon-robyn/blob/main/CHANGELOG.md\n\n\n\nv0.1.1\n2026-11-07 · GitHub\nReleased to PyPI on 2026-03-20: https://pypi.org/project/chameleon-robyn/0.1.1/\n\nAdded\n\n__response_callback__ reserved model key. A handler can include a callable under this key in its returned dict and the decorator calls it with the built Response after rendering, so apps can set cookies or headers. The key is removed from the model before the template is rendered and is never passed to the template.\n\nFull changelog: https://github.com/mikeckennedy/chameleon-robyn/blob/main/CHANGELOG.md\n\n\n\nv0.1.0\n2026-11-07 · GitHub\nReleased to PyPI on 2026-03-19: https://pypi.org/project/chameleon-robyn/0.1.0/\nInitial release.\n\nAdded\n\nglobal_init() points Chameleon at a template folder, with auto_reload, cache_init and restricted_namespace options.\n[@template](https://github.com/template) decorator for Robyn handlers: explicit template paths, auto-naming from the module and function name (.html first, then .pt), sync and async handlers, custom status codes and content types, and pass-through of handlers that return a Robyn Response.\nnot_found() renders a friendly 404 page (default errors/404.pt) from inside a decorated handler.\nrender() and response() for rendering templates outside of handlers.\nChameleonTemplate class implementing Robyn’s TemplateInterface through a local Protocol, so the library does not pull in Jinja2.\nExample apps in example/ and example-partials/.\n\nFull changelog: https://github.com/mikeckennedy/chameleon-robyn/blob/main/CHANGELOG.md"
+    "text": "Package\n\n\nVersion Constraint\n\n\nLast Published\n\n\nPyPI\n\n\n\n\n\n\nrobyn\n\n\n&gt;=0.60\n\n\n2026-06-25\n\n\n\n\n\n\n\nChameleon\n\n\n—\n\n\n2026-11-13"
+  },
+  {
+    "objectID": "package-info.html#dev",
+    "href": "package-info.html#dev",
+    "title": "Package Info",
+    "section": "dev",
+    "text": "dev\n\n\n\n\nPackage\n\n\nVersion Constraint\n\n\nLast Published\n\n\nPyPI\n\n\n\n\n\n\npytest\n\n\n—\n\n\n2026-10-27"
+  },
+  {
+    "objectID": "package-info.html#examples",
+    "href": "package-info.html#examples",
+    "title": "Package Info",
+    "section": "examples",
+    "text": "examples\n\n\n\n\nPackage\n\n\nVersion Constraint\n\n\nLast Published\n\n\nPyPI\n\n\n\n\n\n\nchameleon-partials\n\n\n—\n\n\n2026-11-07"
   },
   {
     "objectID": "index.html",
     "href": "index.html",
     "title": "chameleon-robyn",
     "section": "",
-    "text": "View on PyPI Source Issues Pypi Funding\n\n\n\nSkills llms.txt llms-full.txt\n\n\n\n\n\n\nMichael Kennedy\n\n\n\nAuthor\n\n  \n\n\n\n\nFull license MIT\n\n\n\nRequires: Python &gt;=3.10 Provides-Extra: dev, examples Package Info"
+    "text": "View on PyPI Browse source code Issues Pypi Funding\n\n\n\nSkills llms.txt llms-full.txt\n\n\n\n\n\n\nMichael Kennedy\n\n\n\nAuthor\n\n  \n\n\n\n\nFull license MIT\n\n\n\nRequires: Python &gt;=3.10 Provides-Extra: dev, examples Package Info"
   },
   {
     "objectID": "index.html#documentation",
@@ -419,48 +510,65 @@
     "text": "License\nMIT"
   },
   {
-    "objectID": "package-info.html",
-    "href": "package-info.html",
-    "title": "Package Info",
+    "objectID": "changelog.html",
+    "href": "changelog.html",
+    "title": "Changelog",
     "section": "",
-    "text": "Package\nVersion Constraint\nLast Published\nPyPI\n\n\n\n\nrobyn\n&gt;=0.60\n2026-06-25\n\n\n\nChameleon\n—\n2026-11-13"
+    "text": "This changelog is generated automatically from GitHub Releases.\n\nv0.1.3\n2026-11-07 · GitHub\nReleased to PyPI on 2026-11-07: https://pypi.org/project/chameleon-robyn/0.1.3/\n\nFixed\n\nBare @template on a handler in a script run directly (python app.py) now derives the template directory from the script’s file name, so index() in app.py maps to app/index.pt instead of the literal module name __main__/index.pt. An existing __main__/index.html or .pt is still used when the script-named file is absent, so apps relying on the old name keep working.\nA template variable named encoding passed to render(), response(), a decorated handler or ChameleonTemplate.render_template() now raises ChameleonRobynException with a clear message. The name is a parameter of Chameleon’s own render(), so it previously failed with a TypeError from inside Chameleon.\n\n\n\nDocumentation\n\nAdded a user guide to the docs site: getting started, the @template decorator, writing templates, friendly 404 pages, rendering outside handlers, configuration, testing, errors and how to fix them, how it works, and an FAQ. The guide is included in llms-full.txt.\nReplaced the auto-generated agent skill with a hand-written skills/chameleon-robyn/SKILL.md covering the package’s rules, a decision table and the API in one page.\nAdded an Examples section to every public docstring, and a module docstring naming the entry points.\nThe README now links each section to the guide page that expands it, and documents raising ChameleonRobynNotFoundException directly to pass a custom 404 message.\nscripts/build_docs.py runs the latest Great Docs release through uvx with the project installed alongside it, and fails if llms.txt, llms-full.txt or skill.md is missing from the output.\nThe user guide and README now follow one running example, the podcast site in example/, with each section opening on the problem the feature solves. Code samples are unchanged.\nThe docs site has a changelog page, generated from GitHub Releases and linked from the navbar. Releases 0.1.0 through 0.1.2 were tagged and published as GitHub Releases retroactively.\n\nFull changelog: https://github.com/mikeckennedy/chameleon-robyn/blob/main/CHANGELOG.md\n\n\n\nv0.1.2\n2026-11-07 · GitHub\nReleased to PyPI on 2026-06-11: https://pypi.org/project/chameleon-robyn/0.1.2/\nReview pass that fixed several decorator bugs reported in #1, added docstrings and a documentation site, and broadened the test suite.\n\nFixed\n\nAuto-named templates are now resolved lazily at the first request instead of at decoration time, so global_init() can run after routes are decorated and the .html-or-.pt check looks in the real template folder rather than a working-directory-relative templates default.\nReusing one @template() decorator instance across several handlers no longer leaks the first handler’s auto-derived template name into the others.\nThe handler’s returned dict is copied before __response_callback__ is popped, so handlers returning a shared or module-level dict are never mutated.\nA non-callable __response_callback__ now raises ChameleonRobynException instead of being silently ignored.\nThe message carried by not_found() and ChameleonRobynNotFoundException is now passed to the 404 template as message. Previously the 404 template was rendered with an empty model.\nThe README and the template() docstring described auto-naming backwards. Both now say .html is tried first with .pt as the fallback, which is what the code has always done. The README also no longer claims ChameleonTemplate subclasses Robyn’s ABC.\n\n\n\nChanged\n\nTightened type annotations across the public API: not_found() returns NoReturn, template data is Any, and parameters have explicit bool, str and int types. The library, tests and examples type-check clean under both ty and pyrefly.\nThe development status classifier on PyPI is now Alpha, matching the README notice.\nDropped the unused hatch-vcs build requirement and the unused pytest-asyncio dev dependency. great-docs is now a dev dependency.\nExpanded the PyPI keywords and added Documentation, Source, Issues, PyPI and Funding project URLs.\n\n\n\nAdded\n\nGoogle-style docstrings on every public function, class and exception.\nDocumentation site generated by Great Docs at https://mkennedy.codes/docs/chameleon-robyn/, including llms.txt, llms-full.txt and an agent skill page, plus scripts/build_docs.py and scripts/serve_docs.py.\nREADME section on __response_callback__ with a set-a-session-cookie example, and a matching /cookie-example route in example/app.py.\nTest suite grew from 22 to 39 tests, with view_style, make_view and call_view fixtures that run the decorator contract tests through both the sync and async wrappers.\n\nFull changelog: https://github.com/mikeckennedy/chameleon-robyn/blob/main/CHANGELOG.md\n\n\n\nv0.1.1\n2026-11-07 · GitHub\nReleased to PyPI on 2026-03-20: https://pypi.org/project/chameleon-robyn/0.1.1/\n\nAdded\n\n__response_callback__ reserved model key. A handler can include a callable under this key in its returned dict and the decorator calls it with the built Response after rendering, so apps can set cookies or headers. The key is removed from the model before the template is rendered and is never passed to the template.\n\nFull changelog: https://github.com/mikeckennedy/chameleon-robyn/blob/main/CHANGELOG.md\n\n\n\nv0.1.0\n2026-11-07 · GitHub\nReleased to PyPI on 2026-03-19: https://pypi.org/project/chameleon-robyn/0.1.0/\nInitial release.\n\nAdded\n\nglobal_init() points Chameleon at a template folder, with auto_reload, cache_init and restricted_namespace options.\n@template decorator for Robyn handlers: explicit template paths, auto-naming from the module and function name (.html first, then .pt), sync and async handlers, custom status codes and content types, and pass-through of handlers that return a Robyn Response.\nnot_found() renders a friendly 404 page (default errors/404.pt) from inside a decorated handler.\nrender() and response() for rendering templates outside of handlers.\nChameleonTemplate class implementing Robyn’s TemplateInterface through a local Protocol, so the library does not pull in Jinja2.\nExample apps in example/ and example-partials/.\n\nFull changelog: https://github.com/mikeckennedy/chameleon-robyn/blob/main/CHANGELOG.md"
   },
   {
-    "objectID": "package-info.html#dev",
-    "href": "package-info.html#dev",
-    "title": "Package Info",
-    "section": "dev",
-    "text": "dev\n\n\n\nPackage\nVersion Constraint\nEnvironment Marker\nLast Published\nPyPI\n\n\n\n\npytest\n—\n\n2026-10-27\n\n\n\ngreat-docs\n—\npython_version &gt;= \"3.11\"\n2026-08-13"
-  },
-  {
-    "objectID": "package-info.html#examples",
-    "href": "package-info.html#examples",
-    "title": "Package Info",
-    "section": "examples",
-    "text": "examples\n\n\n\nPackage\nVersion Constraint\nLast Published\nPyPI\n\n\n\n\nchameleon-partials\n—\n2026-11-07"
-  },
-  {
-    "objectID": "reference/ChameleonRobynNotFoundException.html",
-    "href": "reference/ChameleonRobynNotFoundException.html",
-    "title": "ChameleonRobynNotFoundException",
+    "objectID": "license.html",
+    "href": "license.html",
+    "title": "License",
     "section": "",
-    "text": "Raised by not_found() to signal a 404 from within a @template-decorated handler.\n\n\nUsage\nSource\n\n\nChameleonRobynNotFoundException(\n    message=None, four04template_file=\"errors/404.pt\"\n)\n\n\nThe @template decorator catches this exception and renders the template it carries with a 404 status code, passing the message to the template as message.\n\n\nParameters\n\n\nmessage: Optional[str] = None\n\nOptional human-readable description of the 404.\n\nfour04template_file: str = \"errors/404.pt\"\n\nThe 404 template to render, relative to the template folder.\n\n\n\n\n\nExamples\nRaise it directly to supply your own message to the 404 template:\nraise ChameleonRobynNotFoundException(f'No episode with id {episode_id}.')",
+    "text": "▶\n    License features — MIT License\n\n\n\n\n\nPermissions\n\nCommercial use\nModification\nDistribution\nPrivate use\n\n\nConditions\n\nLicense and copyright notice\n\n\nLimitations\n\nLiability\nWarranty\n\n\n\n\nMIT License\n\nCopyright (c) 2026 Michael Kennedy\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+  },
+  {
+    "objectID": "reference/ChameleonRobynException.html#examples",
+    "href": "reference/ChameleonRobynException.html#examples",
+    "title": "ChameleonRobynException",
+    "section": "Examples",
+    "text": "Examples\ntry:\n    chameleon_robyn.render('home/index.pt', title='Home')\nexcept chameleon_robyn.ChameleonRobynException as e:\n    log.error('template setup problem: %s', e)",
     "crumbs": [
       "API Reference",
       "Exceptions",
-      "ChameleonRobynNotFoundException"
+      "ChameleonRobynException"
     ]
   },
   {
-    "objectID": "reference/clear.html",
-    "href": "reference/clear.html",
-    "title": "clear()",
-    "section": "",
-    "text": "Reset the template engine to its uninitialized state.\n\n\nUsage\nSource\n\n\nclear()\n\n\nAfter calling this, global_init() must be called again before rendering. Mostly useful in tests to isolate template configuration between cases.\n\n\nExamples\nimport pytest\nimport chameleon_robyn\n\n@pytest.fixture\ndef templates(tmp_path):\n    chameleon_robyn.global_init(str(tmp_path), cache_init=False)\n    yield\n    chameleon_robyn.clear()",
+    "objectID": "reference/ChameleonTemplate.html#parameters",
+    "href": "reference/ChameleonTemplate.html#parameters",
+    "title": "ChameleonTemplate",
+    "section": "Parameters",
+    "text": "Parameters\n\n\ndirectory: str\n\nPath to the template directory.\n\nauto_reload: bool = False\n\nWhether to auto-reload templates on change (use True in development).\n\nencoding: str = \"utf-8\"\n\nOutput encoding for rendered templates (defaults to utf-8).\n\nrestricted_namespace: bool = True\n\nIf True, only TAL/METAL/i18n namespaces are allowed. Set to False for Alpine.js/htmx-style attributes (@click, :class, etc.).",
     "crumbs": [
       "API Reference",
-      "Setup & configuration",
-      "clear"
+      "Robyn TemplateInterface",
+      "ChameleonTemplate"
+    ]
+  },
+  {
+    "objectID": "reference/ChameleonTemplate.html#examples",
+    "href": "reference/ChameleonTemplate.html#examples",
+    "title": "ChameleonTemplate",
+    "section": "Examples",
+    "text": "Examples\nfrom chameleon_robyn import ChameleonTemplate\n\nchameleon = ChameleonTemplate('templates/', auto_reload=True)\n\n@app.get('/page')\ndef page(request):\n    return chameleon.render_template('page.pt', title='Hello')",
+    "crumbs": [
+      "API Reference",
+      "Robyn TemplateInterface",
+      "ChameleonTemplate"
+    ]
+  },
+  {
+    "objectID": "reference/ChameleonTemplate.html#methods",
+    "href": "reference/ChameleonTemplate.html#methods",
+    "title": "ChameleonTemplate",
+    "section": "Methods",
+    "text": "Methods\n\n\n\nName\nDescription\n\n\n\n\nrender_template()\nRender a template and return a 200 Robyn Response.\n\n\n\n\n\n\n\nrender_template()\n\nRender a template and return a 200 Robyn Response.\n\n\nUsage\nSource\n\n\nrender_template(\n    template_name,\n    **kwargs,\n)\n\n\nParameters\n\n\ntemplate_name: str\n\nThe template file path, relative to the directory given at construction.\n\n**kwargs: Any\n\nValues passed to the template as its model. The key ‘encoding’ is reserved.\n\n\n\n\n\nReturns\n\n\n Response\n\nA Robyn Response with the rendered template as its body. The status is always 200\nand the Content-Type is always text/html.\n\n\n\n\n\nRaises\n\n\n ChameleonRobynException\n\nIf the model uses the reserved key ‘encoding’.",
+    "crumbs": [
+      "API Reference",
+      "Robyn TemplateInterface",
+      "ChameleonTemplate"
     ]
   },
   {
@@ -468,18 +576,73 @@
     "href": "reference/index.html",
     "title": "API Reference",
     "section": "",
-    "text": "Everything chameleon-robyn exports: setup, the @template decorator, lower-level rendering, and the Robyn TemplateInterface implementation.\n\n\nSetup & configuration\n\nInitialize the template engine once at app startup.\n\n\nglobal_init()\n\nInitialize the Chameleon template engine.\n\nclear()\n\nReset the template engine to its uninitialized state.\n\n\n\n\nRendering views\n\nThe @template decorator and friendly 404s for Robyn route handlers.\n\n\ntemplate()\n\nDecorate a Robyn view method to render an HTML response.\n\nnot_found()\n\nRender a friendly 404 page from within a @template-decorated handler.\n\n\n\n\nLower-level rendering\n\nRender templates outside the decorator (middleware, error handlers, emails).\n\n\nrender()\n\nRender a Chameleon template to a string (no Response wrapping).\n\nresponse()\n\nRender a Chameleon template and wrap it in a fully-formed Robyn Response.\n\n\n\n\nRobyn TemplateInterface\n\nStandalone template engine class matching Robyn’s built-in template pattern.\n\n\nChameleonTemplate\n\nChameleon template engine implementing Robyn’s TemplateInterface.\n\n\n\n\nExceptions\n\nException types raised by the library.\n\n\nChameleonRobynException\n\nBase exception for all chameleon-robyn errors (bad configuration, invalid return types, etc.).\n\nChameleonRobynNotFoundException\n\nRaised by not_found() to signal a 404 from within a @template-decorated handler.",
+    "text": "Everything chameleon-robyn exports: setup, the @template decorator, lower-level rendering, and the Robyn TemplateInterface implementation.",
     "crumbs": [
       "API Reference",
       "API Index"
     ]
   },
   {
-    "objectID": "reference/render.html",
-    "href": "reference/render.html",
+    "objectID": "reference/index.html#setup-configuration",
+    "href": "reference/index.html#setup-configuration",
+    "title": "API Reference",
+    "section": "Setup & configuration",
+    "text": "Setup & configuration\n\nInitialize the template engine once at app startup.\n\n\nglobal_init()\n\nInitialize the Chameleon template engine.\n\nclear()\n\nReset the template engine to its uninitialized state.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#rendering-views",
+    "href": "reference/index.html#rendering-views",
+    "title": "API Reference",
+    "section": "Rendering views",
+    "text": "Rendering views\n\nThe @template decorator and friendly 404s for Robyn route handlers.\n\n\ntemplate()\n\nDecorate a Robyn view method to render an HTML response.\n\nnot_found()\n\nRender a friendly 404 page from within a @template-decorated handler.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#lower-level-rendering",
+    "href": "reference/index.html#lower-level-rendering",
+    "title": "API Reference",
+    "section": "Lower-level rendering",
+    "text": "Lower-level rendering\n\nRender templates outside the decorator (middleware, error handlers, emails).\n\n\nrender()\n\nRender a Chameleon template to a string (no Response wrapping).\n\nresponse()\n\nRender a Chameleon template and wrap it in a fully-formed Robyn Response.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#robyn-templateinterface",
+    "href": "reference/index.html#robyn-templateinterface",
+    "title": "API Reference",
+    "section": "Robyn TemplateInterface",
+    "text": "Robyn TemplateInterface\n\nStandalone template engine class matching Robyn’s built-in template pattern.\n\n\nChameleonTemplate\n\nChameleon template engine implementing Robyn’s TemplateInterface.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/index.html#exceptions",
+    "href": "reference/index.html#exceptions",
+    "title": "API Reference",
+    "section": "Exceptions",
+    "text": "Exceptions\n\nException types raised by the library.\n\n\nChameleonRobynException\n\nBase exception for all chameleon-robyn errors (bad configuration, invalid return types, etc.).\n\nChameleonRobynNotFoundException\n\nRaised by not_found() to signal a 404 from within a @template-decorated handler.",
+    "crumbs": [
+      "API Reference",
+      "API Index"
+    ]
+  },
+  {
+    "objectID": "reference/render.html#parameters",
+    "href": "reference/render.html#parameters",
     "title": "render()",
-    "section": "",
-    "text": "Render a Chameleon template to a string (no Response wrapping).\n\n\nUsage\nSource\n\n\nrender(template_file, **template_data)\n\n\nUseful outside of route handlers: emails, middleware, error handlers, etc.\n\n\nParameters\n\n\ntemplate_file: str\n\nThe template file path, relative to the template folder (e.g. ‘emails/welcome.pt’).\n\n**template_data: Any\n\nValues passed to the template as its model. The key ‘encoding’ is reserved by Chameleon and cannot be used.\n\n\n\n\n\nReturns\n\n\n str\n\nThe rendered template as a string.\n\n\n\n\n\nRaises\n\n\n ChameleonRobynException\n\nIf global_init() has not been called, or the model uses the reserved key ‘encoding’.\n\n ValueError\n\nRaised by Chameleon when the template file does not exist.\n\n\n\n\n\nExamples\nhtml = chameleon_robyn.render('emails/welcome.pt', username='Michael')",
+    "section": "Parameters",
+    "text": "Parameters\n\n\ntemplate_file: str\n\nThe template file path, relative to the template folder (e.g. ‘emails/welcome.pt’).\n\n**template_data: Any\n\nValues passed to the template as its model. The key ‘encoding’ is reserved by Chameleon and cannot be used.",
     "crumbs": [
       "API Reference",
       "Lower-level rendering",
@@ -487,11 +650,83 @@
     ]
   },
   {
-    "objectID": "reference/template.html",
-    "href": "reference/template.html",
+    "objectID": "reference/render.html#returns",
+    "href": "reference/render.html#returns",
+    "title": "render()",
+    "section": "Returns",
+    "text": "Returns\n\n\n str\n\nThe rendered template as a string.",
+    "crumbs": [
+      "API Reference",
+      "Lower-level rendering",
+      "render"
+    ]
+  },
+  {
+    "objectID": "reference/render.html#raises",
+    "href": "reference/render.html#raises",
+    "title": "render()",
+    "section": "Raises",
+    "text": "Raises\n\n\n ChameleonRobynException\n\nIf global_init() has not been called, or the model uses the reserved key ‘encoding’.\n\n ValueError\n\nRaised by Chameleon when the template file does not exist.",
+    "crumbs": [
+      "API Reference",
+      "Lower-level rendering",
+      "render"
+    ]
+  },
+  {
+    "objectID": "reference/render.html#examples",
+    "href": "reference/render.html#examples",
+    "title": "render()",
+    "section": "Examples",
+    "text": "Examples\nhtml = chameleon_robyn.render('emails/welcome.pt', username='Michael')",
+    "crumbs": [
+      "API Reference",
+      "Lower-level rendering",
+      "render"
+    ]
+  },
+  {
+    "objectID": "reference/template.html#parameters",
+    "href": "reference/template.html#parameters",
     "title": "template()",
-    "section": "",
-    "text": "Decorate a Robyn view method to render an HTML response.\n\n\nUsage\nSource\n\n\ntemplate(template_file=None, content_type=\"text/html\", status_code=200)\n\n\nThe decorated handler returns a dict (the template model). If the template path is omitted, it is derived from the module and function name: module/function.html if that file exists, otherwise module/function.pt. For a script run directly (module main) the script’s file name is used instead, so index() in app.py maps to app/index.pt; a legacy main/function.html or .pt is still found if the script-named file does not exist. The auto-derived name is resolved at first request, so global_init() may be called after route decoration. Handlers that return a Robyn Response are passed through untouched (redirects, custom errors). Works with sync and async handlers.\nPlace @template directly above the handler, below Robyn’s route decorator.\n\n\nParameters\n\n\ntemplate_file: Optional[Union[Callable, str]] = None\n\nOptional, the Chameleon template file (path relative to template folder, *.pt).\n\ncontent_type: str = \"text/html\"\n\nThe Content-Type header value for rendered responses (defaults to text/html).\n\nstatus_code: int = 200\n\nThe HTTP status code for rendered responses (defaults to 200).\n\n\n\n\n\nReturns\n\n\n Callable\n\nDecorator for Robyn route handlers.\n\n\n\n\n\nRaises\n\n\n ChameleonRobynException\n\nAt request time, if the handler returns something other than a dict or a Robyn Response, or if ‘response_callback’ is not callable.\n\n\n\n\n\nExamples\n@app.get('/episodes/:episode_id')\n@chameleon_robyn.template('episodes/detail.pt')\nasync def episode_detail(request, episode_id: int):\n    return {'episode': await get_episode(episode_id)}\n\n@app.get('/')\n@chameleon_robyn.template  # renders &lt;module&gt;/index.html or &lt;module&gt;/index.pt\ndef index(request):\n    return {'title': 'Home'}",
+    "section": "Parameters",
+    "text": "Parameters\n\n\ntemplate_file: Optional[Union[Callable, str]] = None\n\nOptional, the Chameleon template file (path relative to template folder, *.pt).\n\ncontent_type: str = \"text/html\"\n\nThe Content-Type header value for rendered responses (defaults to text/html).\n\nstatus_code: int = 200\n\nThe HTTP status code for rendered responses (defaults to 200).",
+    "crumbs": [
+      "API Reference",
+      "Rendering views",
+      "template"
+    ]
+  },
+  {
+    "objectID": "reference/template.html#returns",
+    "href": "reference/template.html#returns",
+    "title": "template()",
+    "section": "Returns",
+    "text": "Returns\n\n\n Callable\n\nDecorator for Robyn route handlers.",
+    "crumbs": [
+      "API Reference",
+      "Rendering views",
+      "template"
+    ]
+  },
+  {
+    "objectID": "reference/template.html#raises",
+    "href": "reference/template.html#raises",
+    "title": "template()",
+    "section": "Raises",
+    "text": "Raises\n\n\n ChameleonRobynException\n\nAt request time, if the handler returns something other than a dict or a Robyn Response, or if ‘response_callback’ is not callable.",
+    "crumbs": [
+      "API Reference",
+      "Rendering views",
+      "template"
+    ]
+  },
+  {
+    "objectID": "reference/template.html#examples",
+    "href": "reference/template.html#examples",
+    "title": "template()",
+    "section": "Examples",
+    "text": "Examples\n@app.get('/episodes/:episode_id')\n@chameleon_robyn.template('episodes/detail.pt')\nasync def episode_detail(request, episode_id: int):\n    return {'episode': await get_episode(episode_id)}\n\n@app.get('/')\n@chameleon_robyn.template  # renders &lt;module&gt;/index.html or &lt;module&gt;/index.pt\ndef index(request):\n    return {'title': 'Home'}",
     "crumbs": [
       "API Reference",
       "Rendering views",
@@ -503,7 +738,7 @@
     "href": "user-guide/configuration.html",
     "title": "Configuration",
     "section": "",
-    "text": "All configuration is one function call at startup. There are no environment variables, no config files, and no settings module to discover. Four parameters, one of them required:\nchameleon_robyn.global_init(\n    template_folder,              # required\n    auto_reload=False,\n    cache_init=True,\n    restricted_namespace=True,\n)\n\n\n\n\n\n\n\n\nParameter\nDefault\nWhat it does\n\n\n\n\ntemplate_folder\nrequired\nPath to the directory holding your templates. Must exist, or ChameleonRobynException is raised. Every template path elsewhere in the API is relative to it.\n\n\nauto_reload\nFalse\nWhen True, Chameleon re-reads a template when the file changes on disk. Use it in development. Leave it off in production so compiled templates stay cached.\n\n\ncache_init\nTrue\nWhen True and the engine is already initialized, the call does nothing and the earlier settings stay in effect. Pass False to re-initialize with new settings.\n\n\nrestricted_namespace\nTrue\nWhen True, only the tal:, metal: and i18n: attribute namespaces are allowed. Set it to False for Alpine.js, htmx and other libraries that use @click, :class or similar attributes.\n\n\n\n\nWhere to call it\nEither place works:\n\nAt import time, before the routes, as in the getting started example.\nFrom main() right before app.start(), after the routes have been decorated. Auto-named templates are resolved at the first request, so this is fine, and it is the pattern the example apps use.\n\nBuild the path from __file__ so it does not depend on where the process was started:\nfrom pathlib import Path\n\ndef main():\n    dev_mode = True\n    template_folder = (Path(__file__).resolve().parent / 'templates').as_posix()\n    chameleon_robyn.global_init(template_folder, auto_reload=dev_mode)\n    app.start(host='127.0.0.1', port=5555)\n\n\nCalling it twice\nWith the default cache_init=True, a second call is ignored. This is a feature with a sharp edge. The feature: a module that calls global_init() on import cannot clobber the settings your app chose. The edge: when you do want to change a setting at runtime, you have to say so, either with cache_init=False or by calling clear() first:\nchameleon_robyn.clear()\nchameleon_robyn.global_init(other_folder, restricted_namespace=False)\nclear() resets the engine to its uninitialized state. Rendering after clear() and before the next global_init() raises ChameleonRobynException. Its natural home is a test fixture; see Testing your handlers.\n\n\nDevelopment versus production\n\n\n\n\n\n\n\n\n\nDevelopment\nProduction\n\n\n\n\nauto_reload\nTrue, so template edits show up on the next request\nFalse, so each template is compiled once and cached\n\n\nrestricted_namespace\nFalse if you use Alpine.js or htmx attributes, otherwise leave the default\nsame as development\n\n\n\nA dev_mode flag driven by your own settings is the usual switch, as in the example above. Flip it off before you deploy and Chameleon stops watching the disk.",
+    "text": "All configuration is one function call at startup. There are no environment variables, no config files, and no settings module to discover. Four parameters, one of them required:\nchameleon_robyn.global_init(\n    template_folder,              # required\n    auto_reload=False,\n    cache_init=True,\n    restricted_namespace=True,\n)\n\n\n\nParameter\nDefault\nWhat it does\n\n\n\n\ntemplate_folder\nrequired\nPath to the directory holding your templates. Must exist, or ChameleonRobynException is raised. Every template path elsewhere in the API is relative to it.\n\n\nauto_reload\nFalse\nWhen True, Chameleon re-reads a template when the file changes on disk. Use it in development. Leave it off in production so compiled templates stay cached.\n\n\ncache_init\nTrue\nWhen True and the engine is already initialized, the call does nothing and the earlier settings stay in effect. Pass False to re-initialize with new settings.\n\n\nrestricted_namespace\nTrue\nWhen True, only the tal:, metal: and i18n: attribute namespaces are allowed. Set it to False for Alpine.js, htmx and other libraries that use @click, :class or similar attributes.\n\n\n\n\nWhere to call it\nEither place works:\n\nAt import time, before the routes, as in the getting started example.\nFrom main() right before app.start(), after the routes have been decorated. Auto-named templates are resolved at the first request, so this is fine, and it is the pattern the example apps use.\n\nBuild the path from __file__ so it does not depend on where the process was started:\nfrom pathlib import Path\n\ndef main():\n    dev_mode = True\n    template_folder = (Path(__file__).resolve().parent / 'templates').as_posix()\n    chameleon_robyn.global_init(template_folder, auto_reload=dev_mode)\n    app.start(host='127.0.0.1', port=5555)\n\n\nCalling it twice\nWith the default cache_init=True, a second call is ignored. This is a feature with a sharp edge. The feature: a module that calls global_init() on import cannot clobber the settings your app chose. The edge: when you do want to change a setting at runtime, you have to say so, either with cache_init=False or by calling clear() first:\nchameleon_robyn.clear()\nchameleon_robyn.global_init(other_folder, restricted_namespace=False)\nclear() resets the engine to its uninitialized state. Rendering after clear() and before the next global_init() raises ChameleonRobynException. Its natural home is a test fixture; see Testing your handlers.\n\n\nDevelopment versus production\n\n\n\n\nDevelopment\nProduction\n\n\n\n\nauto_reload\nTrue, so template edits show up on the next request\nFalse, so each template is compiled once and cached\n\n\nrestricted_namespace\nFalse if you use Alpine.js or htmx attributes, otherwise leave the default\nsame as development\n\n\n\nA dev_mode flag driven by your own settings is the usual switch, as in the example above. Flip it off before you deploy and Chameleon stops watching the disk.",
     "crumbs": [
       "User Guide",
       "Going further",
@@ -539,7 +774,7 @@
     "href": "user-guide/template-decorator.html",
     "title": "The @template decorator",
     "section": "",
-    "text": "A route handler has two jobs: decide what to show, and show it. @template takes the second job away entirely. Your handler gathers data and returns a dict. The decorator finds the template, renders it, builds the Response, and sets the headers. You never see a string of HTML in Python again, and the handler reads like a description of the page rather than a construction of it.\n\nThe contract\nEverything the decorator does follows from one rule about what your handler returns:\n\n\n\n\n\n\n\nHandler returns\nWhat the decorator does\n\n\n\n\na dict\nRenders the template with the dict as its variables and returns a 200 Response (or the status you configured).\n\n\na Robyn Response\nReturns it untouched. No template is rendered. This is the escape hatch for redirects and hand-built responses.\n\n\nanything else\nRaises ChameleonRobynException at request time. None, strings and numbers are all rejected.\n\n\n\nReturn the dict directly. The decorator copies it before rendering, so returning a shared or module-level dict is safe.\n\n\nExplicit template path\nThe podcast’s episode list is the plainest possible case:\n@app.get('/episodes')\n@chameleon_robyn.template('episodes/list.pt')\ndef episode_list(request):\n    return {'episodes': get_all_episodes()}\nThe path is relative to the folder passed to global_init(). Any file extension works; .pt is the convention, and the same site renders a .xml feed with the same decorator.\n\n\nAuto-naming\nLeave the path out and the decorator names the template after the code that renders it. The rule has three steps:\n\nTake the last segment of the handler’s module name and the function name.\nLook for &lt;module&gt;/&lt;function&gt;.html under the template folder.\nIf that file does not exist, use &lt;module&gt;/&lt;function&gt;.pt.\n\nSo index() in views/home_views.py renders home_views/index.html if it exists, otherwise home_views/index.pt. Your template folder ends up mirroring your view modules, which is a pleasant thing to discover six months later.\n# Looks for templates/home_views/index.pt\n@app.get('/')\n@chameleon_robyn.template()\ndef index(request):\n    return {'message': 'Hello!'}\nThe parentheses are optional:\n@app.get('/')\n@chameleon_robyn.template\ndef index(request):\n    return {'message': 'Hello!'}\nTwo details are worth knowing:\n\nA script run directly (python app.py) has the module name __main__, which would make for a strange folder name. The library uses the script’s file name instead, so index() in app.py maps to app/index.pt. If no such file exists but __main__/index.html or __main__/index.pt does, that is used, so apps built on the old behavior keep working.\nThe name is resolved at the first request, not when the decorator runs. That is what lets you decorate routes at import time and call global_init() later from main(). The file only has to exist by the time the first visitor arrives.\n\n\n\nAsync handlers\nNothing to configure. The decorator notices async def and awaits the handler, so the episode page can go to the database like any other coroutine:\n@app.get('/dashboard')\n@chameleon_robyn.template('dashboard.pt')\nasync def dashboard(request):\n    stats = await fetch_stats_from_db()\n    return {'stats': stats}\nRobyn’s typed path parameters pass straight through:\n@app.get('/episodes/:episode_id')\n@chameleon_robyn.template('episodes/detail.pt')\nasync def episode_detail(request, episode_id: int):\n    return {'episode': await get_episode(episode_id)}\n\n\nStatus codes and content types\nTemplates are not only for HTML pages. The podcast feed is a Chameleon template too, and so is a “created” page after a form post:\n# Return a 201 after creating a resource\n@app.post('/items')\n@chameleon_robyn.template('items/created.pt', status_code=201)\nasync def create_item(request):\n    item = await save_item(request.json())\n    return {'item': item}\n\n# Serve an XML feed\n@app.get('/feed.xml')\n@chameleon_robyn.template('episodes/feed.xml', content_type='application/xml')\ndef xml_feed(request):\n    return {'episodes': get_recent_episodes()}\nThe charset=utf-8 suffix is added to the content type for you. These settings apply to rendered responses only. A pass-through Response keeps its own status and headers, and a 404 from not_found() always renders as text/html with status 404.\n\n\nRedirects and other pass-through responses\nSometimes the right answer is not a page at all. Return a Robyn Response and the decorator steps aside:\nfrom robyn import Response, Headers\n\n@app.get('/old-page')\n@chameleon_robyn.template('home/index.pt')\ndef old_page(request):\n    return Response(\n        status_code=302,\n        description='',\n        headers=Headers({'Location': '/new-page'}),\n    )\nThe same rule lets one handler choose between templates at runtime: build the alternative with response() and return it.\n\n\nSetting cookies or headers on a rendered page\nHere is the classic puzzle. A visitor logs in. You want to render the welcome page, which means returning a dict, and you also want to set a session cookie, which means touching the Response. You cannot do both from a dict. Or can you?\nPut a callable under the reserved key __response_callback__ in the returned dict. After rendering, the decorator calls it with the Response it just built:\nfrom robyn import Response\n\n@app.post('/account/login')\n@chameleon_robyn.template('account/welcome.pt')\nasync def login(request):\n    user = await authenticate(request)\n    if not user:\n        return chameleon_robyn.response('account/login_failed.pt', status_code=401)\n\n    token = create_session_token(user)\n\n    def set_session_cookie(resp: Response):\n        resp.headers.append('Set-Cookie', f'session={token}; HttpOnly; Path=/')\n\n    return {\n        'user': user,\n        '__response_callback__': set_session_cookie,\n    }\nRules for the callback:\n\nIt is removed from the model before rendering, so the template never sees it, and your dict is not modified.\nChange the Response in place. The return value is ignored.\nIt must be callable. Anything else raises ChameleonRobynException.\n\n\n\nDecorator order\nRobyn’s route decorator goes on the outside and @template goes directly above the function. Robyn reads the handler’s signature when the route is registered, and the decorator preserves the original signature, so request and path parameters keep flowing exactly as they did before.\n@app.get('/episodes')                          # outermost\n@chameleon_robyn.template('episodes/list.pt')  # directly above the function\ndef episode_list(request):\n    ...",
+    "text": "A route handler has two jobs: decide what to show, and show it. @template takes the second job away entirely. Your handler gathers data and returns a dict. The decorator finds the template, renders it, builds the Response, and sets the headers. You never see a string of HTML in Python again, and the handler reads like a description of the page rather than a construction of it.\n\nThe contract\nEverything the decorator does follows from one rule about what your handler returns:\n\n\n\nHandler returns\nWhat the decorator does\n\n\n\n\na dict\nRenders the template with the dict as its variables and returns a 200 Response (or the status you configured).\n\n\na Robyn Response\nReturns it untouched. No template is rendered. This is the escape hatch for redirects and hand-built responses.\n\n\nanything else\nRaises ChameleonRobynException at request time. None, strings and numbers are all rejected.\n\n\n\nReturn the dict directly. The decorator copies it before rendering, so returning a shared or module-level dict is safe.\n\n\nExplicit template path\nThe podcast’s episode list is the plainest possible case:\n@app.get('/episodes')\n@chameleon_robyn.template('episodes/list.pt')\ndef episode_list(request):\n    return {'episodes': get_all_episodes()}\nThe path is relative to the folder passed to global_init(). Any file extension works; .pt is the convention, and the same site renders a .xml feed with the same decorator.\n\n\nAuto-naming\nLeave the path out and the decorator names the template after the code that renders it. The rule has three steps:\n\nTake the last segment of the handler’s module name and the function name.\nLook for &lt;module&gt;/&lt;function&gt;.html under the template folder.\nIf that file does not exist, use &lt;module&gt;/&lt;function&gt;.pt.\n\nSo index() in views/home_views.py renders home_views/index.html if it exists, otherwise home_views/index.pt. Your template folder ends up mirroring your view modules, which is a pleasant thing to discover six months later.\n# Looks for templates/home_views/index.pt\n@app.get('/')\n@chameleon_robyn.template()\ndef index(request):\n    return {'message': 'Hello!'}\nThe parentheses are optional:\n@app.get('/')\n@chameleon_robyn.template\ndef index(request):\n    return {'message': 'Hello!'}\nTwo details are worth knowing:\n\nA script run directly (python app.py) has the module name __main__, which would make for a strange folder name. The library uses the script’s file name instead, so index() in app.py maps to app/index.pt. If no such file exists but __main__/index.html or __main__/index.pt does, that is used, so apps built on the old behavior keep working.\nThe name is resolved at the first request, not when the decorator runs. That is what lets you decorate routes at import time and call global_init() later from main(). The file only has to exist by the time the first visitor arrives.\n\n\n\nAsync handlers\nNothing to configure. The decorator notices async def and awaits the handler, so the episode page can go to the database like any other coroutine:\n@app.get('/dashboard')\n@chameleon_robyn.template('dashboard.pt')\nasync def dashboard(request):\n    stats = await fetch_stats_from_db()\n    return {'stats': stats}\nRobyn’s typed path parameters pass straight through:\n@app.get('/episodes/:episode_id')\n@chameleon_robyn.template('episodes/detail.pt')\nasync def episode_detail(request, episode_id: int):\n    return {'episode': await get_episode(episode_id)}\n\n\nStatus codes and content types\nTemplates are not only for HTML pages. The podcast feed is a Chameleon template too, and so is a “created” page after a form post:\n# Return a 201 after creating a resource\n@app.post('/items')\n@chameleon_robyn.template('items/created.pt', status_code=201)\nasync def create_item(request):\n    item = await save_item(request.json())\n    return {'item': item}\n\n# Serve an XML feed\n@app.get('/feed.xml')\n@chameleon_robyn.template('episodes/feed.xml', content_type='application/xml')\ndef xml_feed(request):\n    return {'episodes': get_recent_episodes()}\nThe charset=utf-8 suffix is added to the content type for you. These settings apply to rendered responses only. A pass-through Response keeps its own status and headers, and a 404 from not_found() always renders as text/html with status 404.\n\n\nRedirects and other pass-through responses\nSometimes the right answer is not a page at all. Return a Robyn Response and the decorator steps aside:\nfrom robyn import Response, Headers\n\n@app.get('/old-page')\n@chameleon_robyn.template('home/index.pt')\ndef old_page(request):\n    return Response(\n        status_code=302,\n        description='',\n        headers=Headers({'Location': '/new-page'}),\n    )\nThe same rule lets one handler choose between templates at runtime: build the alternative with response() and return it.\n\n\nSetting cookies or headers on a rendered page\nHere is the classic puzzle. A visitor logs in. You want to render the welcome page, which means returning a dict, and you also want to set a session cookie, which means touching the Response. You cannot do both from a dict. Or can you?\nPut a callable under the reserved key __response_callback__ in the returned dict. After rendering, the decorator calls it with the Response it just built:\nfrom robyn import Response\n\n@app.post('/account/login')\n@chameleon_robyn.template('account/welcome.pt')\nasync def login(request):\n    user = await authenticate(request)\n    if not user:\n        return chameleon_robyn.response('account/login_failed.pt', status_code=401)\n\n    token = create_session_token(user)\n\n    def set_session_cookie(resp: Response):\n        resp.headers.append('Set-Cookie', f'session={token}; HttpOnly; Path=/')\n\n    return {\n        'user': user,\n        '__response_callback__': set_session_cookie,\n    }\nRules for the callback:\n\nIt is removed from the model before rendering, so the template never sees it, and your dict is not modified.\nChange the Response in place. The return value is ignored.\nIt must be callable. Anything else raises ChameleonRobynException.\n\n\n\nDecorator order\nRobyn’s route decorator goes on the outside and @template goes directly above the function. Robyn reads the handler’s signature when the route is registered, and the decorator preserves the original signature, so request and path parameters keep flowing exactly as they did before.\n@app.get('/episodes')                          # outermost\n@chameleon_robyn.template('episodes/list.pt')  # directly above the function\ndef episode_list(request):\n    ...",
     "crumbs": [
       "User Guide",
       "Get started",

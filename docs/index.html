@@ -2,12 +2,17 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.11.9">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<meta name="generator" content="quarto-1.11.10">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
+<meta name="description" content="Adds integration of the Chameleon template language to Robyn.">
 
-<title>chameleon-robyn | chameleon-robyn</title>
+<title>chameleon-robyn</title>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "chameleon-robyn", "description": "Adds integration of the Chameleon template language to Robyn.", "codeRepository": "https://github.com/mikeckennedy/chameleon-robyn", "license": "https://opensource.org/licenses/MIT", "url": "https://mkennedy.codes/docs/chameleon-robyn", "documentation": "https://mkennedy.codes/docs/chameleon-robyn", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}</script>
+<meta property="og:type" content="website">
 <style>
 /* Default styles provided by pandoc.
 ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
@@ -78,10 +83,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-c93025ad43199b37c97217bfed81a3d5.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-9411a706d08770b9e0c434f3159337ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-80fa9186231ac81bbb96b2930892fdc2.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -111,41 +116,27 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 }</script>
 <script async="" src="https://uma.mkennedy.codes/script.js" data-website-id="fc9b6770-3b44-4073-944e-4a4f0e79f66a"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'termshow.css'}));</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-compare.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-compare.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script>document.head.appendChild(Object.assign(document.createElement('link'),{rel:'stylesheet',href:(document.querySelector('meta[name="quarto:offset"]')||{content:''}).content+'gd-lightbox-annotate.css'}));</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'gd-lightbox-annotate.js';s.defer=true;document.head.appendChild(s);})();</script>
-<script src="theme-init.js"></script>
+<link rel="stylesheet" href="./gd-lightbox.css">
+<script defer="" src="./gd-lightbox.js"></script>
+<link rel="stylesheet" href="./gd-lightbox-compare.css">
+<script defer="" src="./gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="./gd-lightbox-annotate.css">
+<script defer="" src="./gd-lightbox-annotate.js"></script>
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="./theme-init.js"></script>
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://mkennedy.codes/docs/chameleon-robyn/">
+<meta property="og:url" content="https://mkennedy.codes/docs/chameleon-robyn/">
+<link rel="alternate" type="text/markdown" href="index.md">
 
 
-  <link rel="canonical" href="https://mkennedy.codes/docs/chameleon-robyn/">
-  <meta name="description" content="Adds integration of the Chameleon template language to Robyn.">
-  <script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "SoftwareSourceCode",
-  "name": "chameleon-robyn",
-  "description": "Adds integration of the Chameleon template language to Robyn.",
-  "license": "https://opensource.org/licenses/MIT",
-  "url": "https://mkennedy.codes/docs/chameleon-robyn",
-  "documentation": "https://mkennedy.codes/docs/chameleon-robyn",
-  "programmingLanguage": {
-    "@type": "ComputerLanguage",
-    "name": "Python"
-  }
-}
-</script>
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="chameleon-robyn | chameleon-robyn">
-  <meta property="og:description" content="Adds integration of the Chameleon template language to Robyn.">
-  <meta property="og:url" content="https://mkennedy.codes/docs/chameleon-robyn">
-  <meta property="og:site_name" content="chameleon-robyn">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="chameleon-robyn | chameleon-robyn">
-  <meta name="twitter:description" content="Adds integration of the Chameleon template language to Robyn.">
+<meta property="og:title" content="chameleon-robyn">
+<meta property="og:description" content="Adds integration of the Chameleon template language to Robyn.">
+<meta property="og:site_name" content="chameleon-robyn">
+<meta name="twitter:title" content="chameleon-robyn">
+<meta name="twitter:description" content="Adds integration of the Chameleon template language to Robyn.">
+<meta name="twitter:card" content="summary">
 </head>
 
 <body class="nav-fixed gd-homepage quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
@@ -179,15 +170,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
-    <span class="nav-link">
-<div id="github-widget" data-owner="mikeckennedy" data-repo="chameleon-robyn" data-stars="3" data-forks="0"></div>
-    </span>
+    <a class="nav-link" href="https://github.com/mikeckennedy/chameleon-robyn"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/mikeckennedy/chameleon-robyn" data-issues-url="https://github.com/mikeckennedy/chameleon-robyn/issues" data-requests-url="https://github.com/mikeckennedy/chameleon-robyn/pulls" data-releases-url="https://github.com/mikeckennedy/chameleon-robyn/releases" data-fork-url="https://github.com/mikeckennedy/chameleon-robyn/fork" data-public-api="https://api.github.com/repos/mikeckennedy/chameleon-robyn" data-stars="3" data-forks="0"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
             <div class="quarto-navbar-tools">
 </div>
-            <div id="quarto-search" class=""></div>
+            <div id="quarto-search" class="" title="Search"></div>
       </div> <!-- /container-fluid -->
     </nav>
 </header>
@@ -212,10 +202,10 @@ section.level2:first-of-type > h2:first-child,
 }
 </style>
 
-<div class="no-row-height column-margin column-container"><div class="">
+<div class="no-row-height column-margin column-container"><div class="gd-homepage-sidebar">
 <section id="links" class="level3">
 <h3 class="anchored" data-anchor-id="links">Links</h3>
-<p><a href="https://pypi.org/project/chameleon_robyn/">View on PyPI<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/mikeckennedy/chameleon-robyn">Source<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/mikeckennedy/chameleon-robyn/issues">Issues<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://pypi.org/project/chameleon-robyn/">Pypi<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/sponsors/mikeckennedy">Funding<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br></p>
+<p><a href="https://pypi.org/project/chameleon_robyn/">View on PyPI<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/mikeckennedy/chameleon-robyn">Browse source code<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/mikeckennedy/chameleon-robyn/issues">Issues<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://pypi.org/project/chameleon-robyn/">Pypi<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br> <a href="https://github.com/sponsors/mikeckennedy">Funding<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -0.05em; margin-left: 0em; margin-top: 0.1em;" viewbox="0 0 24 24"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a><br></p>
 </section>
 <section id="ai-agents" class="level3">
 <h3 class="anchored" data-anchor-id="ai-agents">AI / Agents</h3>
@@ -285,7 +275,7 @@ section.level2:first-of-type > h2:first-child,
 <span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    &lt;/<span class="kw">ul</span>&gt;</span>
 <span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">body</span>&gt;</span>
 <span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>&lt;/<span class="kw">html</span>&gt;</span></code></pre></div>
-<p><strong>3. Wire it up</strong> (<code>app.py</code>). Three lines matter: the import, the <a href="reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a> call that says where templates live, and the decorator above the handler.</p>
+<p><strong>3. Wire it up</strong> (<code>app.py</code>). Three lines matter: the import, the <a href="./reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a> call that says where templates live, and the decorator above the handler.</p>
 <div class="sourceCode" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> robyn <span class="im">import</span> Robyn</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> chameleon_robyn</span>
@@ -327,7 +317,7 @@ section.level2:first-of-type > h2:first-child,
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="at">@chameleon_robyn.template</span></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> index(request):</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">'message'</span>: <span class="st">'Hello!'</span>}</span></code></pre></div>
-<p>Two details: a script run directly (<code>python app.py</code>) has the module name <code>__main__</code>, so the script’s file name is used instead and <code>index()</code> in <code>app.py</code> maps to <code>app/index.pt</code> (an existing <code>__main__/index.pt</code> is still found for apps built on the old behavior). And the name is resolved at the first request, not when the decorator runs, so <a href="reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a> can be called after the routes are decorated.</p>
+<p>Two details: a script run directly (<code>python app.py</code>) has the module name <code>__main__</code>, so the script’s file name is used instead and <code>index()</code> in <code>app.py</code> maps to <code>app/index.pt</code> (an existing <code>__main__/index.pt</code> is still found for apps built on the old behavior). And the name is resolved at the first request, not when the decorator runs, so <a href="./reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a> can be called after the routes are decorated.</p>
 </section>
 <section id="async-handlers---just-works" class="level3">
 <h3 class="anchored" data-anchor-id="async-handlers---just-works">Async handlers - just works</h3>
@@ -395,14 +385,14 @@ section.level2:first-of-type > h2:first-child,
 <ul>
 <li>The key is popped before rendering, so it never reaches your template (and your dict isn’t mutated - returning a shared model is fine).</li>
 <li>Mutate the <code>Response</code> in place; the callback’s return value is ignored.</li>
-<li>The value must be callable - anything else raises <a href="reference/ChameleonRobynException.html#chameleon_robyn.ChameleonRobynException" class="gdls-link gdls-code">ChameleonRobynException</a>.</li>
+<li>The value must be callable - anything else raises <a href="./reference/ChameleonRobynException.html#chameleon_robyn.ChameleonRobynException" class="gdls-link gdls-code">ChameleonRobynException</a>.</li>
 </ul>
 <p>Everything the decorator does, including the exact return-value contract, is in <a href="https://mkennedy.codes/docs/chameleon-robyn/user-guide/template-decorator.html">the decorator guide</a>.</p>
 </section>
 </section>
 <section id="friendly-404-pages" class="level2">
 <h2 class="anchored" data-anchor-id="friendly-404-pages">Friendly 404 pages</h2>
-<p>Sooner or later someone will visit <code>/episodes/9999</code>. What they should get is a page in your site’s own clothes that points the way home, not a stack trace. Call <a href="reference/not_found.html#chameleon_robyn.not_found" class="gdls-link gdls-code">not_found()</a> from any decorated handler:</p>
+<p>Sooner or later someone will visit <code>/episodes/9999</code>. What they should get is a page in your site’s own clothes that points the way home, not a stack trace. Call <a href="./reference/not_found.html#chameleon_robyn.not_found" class="gdls-link gdls-code">not_found()</a> from any decorated handler:</p>
 <div class="sourceCode" id="cb12"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="at">@app.get</span>(<span class="st">'/episodes/:episode_id'</span>)</span>
 <span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="at">@chameleon_robyn.template</span>(<span class="st">'episodes/detail.pt'</span>)</span>
 <span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="cf">async</span> <span class="kw">def</span> episode_detail(request, episode_id: <span class="bu">int</span>):</span>
@@ -411,28 +401,28 @@ section.level2:first-of-type > h2:first-child,
 <span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        chameleon_robyn.not_found()  <span class="co"># Renders errors/404.pt with status 404</span></span>
 <span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> {<span class="st">'episode'</span>: episode}</span></code></pre></div>
-<p>Notice there is no <code>return</code> in front of <a href="reference/not_found.html#chameleon_robyn.not_found" class="gdls-link gdls-code">not_found()</a>. It never returns; the decorator catches what it raises and sends the 404 page instead. By default it renders <code>errors/404.pt</code>, but you can specify any template:</p>
+<p>Notice there is no <code>return</code> in front of <a href="./reference/not_found.html#chameleon_robyn.not_found" class="gdls-link gdls-code">not_found()</a>. It never returns; the decorator catches what it raises and sends the 404 page instead. By default it renders <code>errors/404.pt</code>, but you can specify any template:</p>
 <div class="sourceCode" id="cb13"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>chameleon_robyn.not_found(four04template_file<span class="op">=</span><span class="st">'errors/custom_404.pt'</span>)</span></code></pre></div>
-<p>The 404 template receives a <code>message</code> variable describing the 404, which you can render with <code>${message}</code> if you want. To supply your own message, raise <code>ChameleonRobynNotFoundException('your text')</code> directly; the decorator handles it the same way. <a href="reference/not_found.html#chameleon_robyn.not_found" class="gdls-link gdls-code">not_found()</a> only works inside <code>@template</code>-decorated handlers; see <a href="https://mkennedy.codes/docs/chameleon-robyn/user-guide/not-found.html">friendly 404 pages</a> for the alternatives.</p>
+<p>The 404 template receives a <code>message</code> variable describing the 404, which you can render with <code>${message}</code> if you want. To supply your own message, raise <code>ChameleonRobynNotFoundException('your text')</code> directly; the decorator handles it the same way. <a href="./reference/not_found.html#chameleon_robyn.not_found" class="gdls-link gdls-code">not_found()</a> only works inside <code>@template</code>-decorated handlers; see <a href="https://mkennedy.codes/docs/chameleon-robyn/user-guide/not-found.html">friendly 404 pages</a> for the alternatives.</p>
 </section>
 <section id="lower-level-api" class="level2">
 <h2 class="anchored" data-anchor-id="lower-level-api">Lower-level API</h2>
 <p>The decorator is the front door. A web app renders HTML in more places than route handlers, though: the body of a welcome email, an error page built in middleware, a fragment assembled in a helper. For those there is a side door.</p>
 <section id="render---get-an-html-string" class="level3">
-<h3 class="anchored" data-anchor-id="render---get-an-html-string"><a href="reference/render.html#chameleon_robyn.render" class="gdls-link gdls-code">render()</a> - get an HTML string</h3>
+<h3 class="anchored" data-anchor-id="render---get-an-html-string"><code>render()</code> - get an HTML string</h3>
 <div class="sourceCode" id="cb14"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>html <span class="op">=</span> chameleon_robyn.render(<span class="st">'emails/welcome.pt'</span>, username<span class="op">=</span><span class="st">'Michael'</span>)</span>
 <span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Returns a string, no Response wrapping</span></span></code></pre></div>
 </section>
 <section id="response---get-a-robyn-response" class="level3">
-<h3 class="anchored" data-anchor-id="response---get-a-robyn-response"><a href="reference/response.html#chameleon_robyn.response" class="gdls-link gdls-code">response()</a> - get a Robyn Response</h3>
+<h3 class="anchored" data-anchor-id="response---get-a-robyn-response"><code>response()</code> - get a Robyn Response</h3>
 <div class="sourceCode" id="cb15"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>resp <span class="op">=</span> chameleon_robyn.response(<span class="st">'errors/500.pt'</span>, status_code<span class="op">=</span><span class="dv">500</span>, error<span class="op">=</span><span class="bu">str</span>(e))</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Returns a fully-formed Robyn Response object</span></span></code></pre></div>
-<p>One reserved name: a template variable called <code>encoding</code> cannot be passed, because Chameleon’s own <a href="reference/render.html#chameleon_robyn.render" class="gdls-link gdls-code">render()</a> takes it as a parameter. The library raises <a href="reference/ChameleonRobynException.html#chameleon_robyn.ChameleonRobynException" class="gdls-link gdls-code">ChameleonRobynException</a> if you try. More in <a href="https://mkennedy.codes/docs/chameleon-robyn/user-guide/lower-level-api.html">rendering outside handlers</a>.</p>
+<p>One reserved name: a template variable called <code>encoding</code> cannot be passed, because Chameleon’s own <a href="./reference/render.html#chameleon_robyn.render" class="gdls-link gdls-code">render()</a> takes it as a parameter. The library raises <a href="./reference/ChameleonRobynException.html#chameleon_robyn.ChameleonRobynException" class="gdls-link gdls-code">ChameleonRobynException</a> if you try. More in <a href="https://mkennedy.codes/docs/chameleon-robyn/user-guide/lower-level-api.html">rendering outside handlers</a>.</p>
 </section>
 </section>
 <section id="chameleontemplate-class-robyns-templateinterface" class="level2">
-<h2 class="anchored" data-anchor-id="chameleontemplate-class-robyns-templateinterface"><a href="reference/ChameleonTemplate.html#chameleon_robyn.ChameleonTemplate" class="gdls-link gdls-code">ChameleonTemplate</a> class (Robyn’s TemplateInterface)</h2>
-<p>If you prefer Robyn’s built-in template pattern, <a href="reference/ChameleonTemplate.html#chameleon_robyn.ChameleonTemplate" class="gdls-link gdls-code">ChameleonTemplate</a> implements the same <a href="reference/ChameleonTemplate.html#chameleon_robyn.ChameleonTemplate.render_template" class="gdls-link gdls-code">render_template()</a> interface as Robyn’s <code>JinjaTemplate</code> (via a structural protocol, so importing <code>chameleon_robyn</code> never pulls in Jinja2):</p>
+<h2 class="anchored" data-anchor-id="chameleontemplate-class-robyns-templateinterface"><code>ChameleonTemplate</code> class (Robyn’s TemplateInterface)</h2>
+<p>If you prefer Robyn’s built-in template pattern, <a href="./reference/ChameleonTemplate.html#chameleon_robyn.ChameleonTemplate" class="gdls-link gdls-code">ChameleonTemplate</a> implements the same <a href="./reference/ChameleonTemplate.html#chameleon_robyn.ChameleonTemplate.render_template" class="gdls-link gdls-code">render_template()</a> interface as Robyn’s <code>JinjaTemplate</code> (via a structural protocol, so importing <code>chameleon_robyn</code> never pulls in Jinja2):</p>
 <div class="sourceCode" id="cb16"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> chameleon_robyn <span class="im">import</span> ChameleonTemplate</span>
 <span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>chameleon <span class="op">=</span> ChameleonTemplate(<span class="st">'templates/'</span>, auto_reload<span class="op">=</span><span class="va">True</span>)</span>
@@ -440,10 +430,10 @@ section.level2:first-of-type > h2:first-child,
 <span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="at">@app.get</span>(<span class="st">'/page'</span>)</span>
 <span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> page(request):</span>
 <span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> chameleon.render_template(<span class="st">'page.pt'</span>, title<span class="op">=</span><span class="st">'Hello'</span>)</span></code></pre></div>
-<p>This is a standalone class with its own template loader - it doesn’t require <a href="reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a>. <a href="reference/ChameleonTemplate.html#chameleon_robyn.ChameleonTemplate.render_template" class="gdls-link gdls-code">render_template()</a> always returns a 200 <code>text/html</code> response.</p>
+<p>This is a standalone class with its own template loader - it doesn’t require <a href="./reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a>. <a href="./reference/ChameleonTemplate.html#chameleon_robyn.ChameleonTemplate.render_template" class="gdls-link gdls-code">render_template()</a> always returns a 200 <code>text/html</code> response.</p>
 </section>
 <section id="global_init-reference" class="level2">
-<h2 class="anchored" data-anchor-id="global_init-reference"><a href="reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a> reference</h2>
+<h2 class="anchored" data-anchor-id="global_init-reference"><code>global_init()</code> reference</h2>
 <p>All configuration is one call at startup. No environment variables, no config files.</p>
 <div class="sourceCode" id="cb17"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>chameleon_robyn.global_init(</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>    template_folder,              <span class="co"># Path to your templates directory (required)</span></span>
@@ -455,7 +445,7 @@ section.level2:first-of-type > h2:first-child,
 <h3 class="anchored" data-anchor-id="alpine.js-htmx-compatibility">Alpine.js / htmx compatibility</h3>
 <p>Here is a surprise waiting for anyone who adds a sprinkle of Alpine.js to a Chameleon page. Chameleon’s default namespace rules reject attributes like <code>@click</code> or <code>:class</code> because they look like XML namespace prefixes it has never heard of. If you’re using Alpine.js, htmx, or similar libraries, set <code>restricted_namespace=False</code>:</p>
 <div class="sourceCode" id="cb18"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>chameleon_robyn.global_init(template_folder, restricted_namespace<span class="op">=</span><span class="va">False</span>)</span></code></pre></div>
-<p>This tells Chameleon to allow any attribute syntax in your templates. Every <a href="reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a> setting is described in <a href="https://mkennedy.codes/docs/chameleon-robyn/user-guide/configuration.html">configuration</a>.</p>
+<p>This tells Chameleon to allow any attribute syntax in your templates. Every <a href="./reference/global_init.html#chameleon_robyn.global_init" class="gdls-link gdls-code">global_init()</a> setting is described in <a href="https://mkennedy.codes/docs/chameleon-robyn/user-guide/configuration.html">configuration</a>.</p>
 </section>
 </section>
 <section id="works-with-chameleon-partials" class="level2">
@@ -983,28 +973,37 @@ section.level2:first-of-type > h2:first-child,
 </div> <!-- /content -->
 <footer class="footer">
   <div class="nav-footer">
-<div class="nav-footer-center">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
 <p>Developed by <a href="https://mkennedy.codes"><strong>Michael&nbsp;Kennedy</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
 </div>
-</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
 </footer>
-<script src="github-widget.js"></script>
-<script src="sidebar-wrap.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'sidebar-float.js';document.body.appendChild(s);})();</script>
-<script src="sidebar-filter.js"></script>
-<script src="dark-mode-toggle.js"></script>
-<script src="back-to-top.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'on-this-page.js';document.body.appendChild(s);})();</script>
-<script src="keyboard-nav.js"></script>
-<script src="copy-code.js"></script>
-<script src="details.js"></script>
-<script src="mermaid-renderer.js"></script>
-<script src="tooltips.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'color-swatch.js';document.body.appendChild(s);})();</script>
-<script src="responsive-tables.js"></script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'video-embed.js';document.body.appendChild(s);})();</script>
-<script>(function(){var s=document.createElement('script');var m=document.querySelector('meta[name="quarto:offset"]');s.src=(m?m.content:'')+'termshow.js';document.body.appendChild(s);})();</script>
-<script src="navbar-widgets.js"></script>
+<script src="./repository-widget.js"></script>
+<script src="./copy-page.js"></script>
+<script src="./sidebar-wrap.js"></script>
+<script src="./sidebar-float.js"></script>
+<script src="./sticky-sidebars.js"></script>
+<script src="./sidebar-filter.js"></script>
+<script src="./dark-mode-toggle.js"></script>
+<script src="./back-to-top.js"></script>
+<script src="./on-this-page.js"></script>
+<script src="./wide-layout.js"></script>
+<script src="./keyboard-nav.js"></script>
+<script src="./copy-code.js"></script>
+<script src="./heading-anchors.js"></script>
+<script src="./details.js"></script>
+<script src="./mermaid-renderer.js"></script>
+<script src="./tooltips.js"></script>
+<script src="./color-swatch.js"></script>
+<script src="./responsive-tables.js"></script>
+<script src="./video-embed.js"></script>
+<script src="./navbar-widgets.js"></script>
 
 
 

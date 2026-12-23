@@ -18,8 +18,7 @@ chameleon_robyn.global_init(
 | `cache_init` | `True` | When `True` and the engine is already initialized, the call does nothing and the earlier settings stay in effect. Pass `False` to re-initialize with new settings. |
 | `restricted_namespace` | `True` | When `True`, only the `tal:`, `metal:` and `i18n:` attribute namespaces are allowed. Set it to `False` for Alpine.js, htmx and other libraries that use `@click`, `:class` or similar attributes. |
 
-
-# Where to call it
+## Where to call it
 
 Either place works:
 
@@ -38,8 +37,7 @@ def main():
     app.start(host='127.0.0.1', port=5555)
 ```
 
-
-# Calling it twice
+## Calling it twice
 
 With the default `cache_init=True`, a second call is ignored. This is a feature with a sharp edge. The feature: a module that calls [global_init()](../reference/global_init.md#chameleon_robyn.global_init) on import cannot clobber the settings your app chose. The edge: when you do want to change a setting at runtime, you have to say so, either with `cache_init=False` or by calling [clear()](../reference/clear.md#chameleon_robyn.clear) first:
 
@@ -50,8 +48,7 @@ chameleon_robyn.global_init(other_folder, restricted_namespace=False)
 
 [clear()](../reference/clear.md#chameleon_robyn.clear) resets the engine to its uninitialized state. Rendering after [clear()](../reference/clear.md#chameleon_robyn.clear) and before the next [global_init()](../reference/global_init.md#chameleon_robyn.global_init) raises [ChameleonRobynException](../reference/ChameleonRobynException.md#chameleon_robyn.ChameleonRobynException). Its natural home is a test fixture; see [Testing your handlers](testing.md).
 
-
-# Development versus production
+## Development versus production
 
 |  | Development | Production |
 |----|----|----|
